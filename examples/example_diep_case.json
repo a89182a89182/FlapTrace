@@ -1,0 +1,30 @@
+{
+ "flap": "DIEP",
+ "case_id": "example_diep",
+ "title": "FlapTrace — DIEP Flap 3D Planner (Research Prototype)",
+ "dicom_root": "/path/to/deidentified_dicom",
+ "series": {
+  "pre": "1",
+  "cta": "2",
+  "late": "3"
+ },
+ "k_range": [
+  50,
+  350
+ ],
+ "max_depth_mm": 190,
+ "umbilicus_search_mm": 220,
+ "wall_mm": 18,
+ "diea_search_depth_mm": 25,
+ "diea_search_above_umb_mm": 40,
+ "diea_max_offset_mm": 95,
+ "band_above_umb_mm": 60,
+ "band_max_offset_mm": 95,
+ "max_cost": 60.0,
+ "max_len": 95,
+ "out_dir": "out_diep",
+ "prefix": "diep",
+ "min_len": 12,
+ "min_pedicle_to_junction_mm": 30,
+ "note": "PLACEHOLDERS: the series numbers and k_range are invented round numbers, not taken from any scan. Fill in your own. Replace dicom_root, series numbers and k_range (0 = most cranial slice of the arterial series). The scan must include both sides of the pelvis. Landmarks and pedicle are found automatically; the anatomical limits can be changed here."
+}

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>/*TITLE*/</title>
+<style>
+:root{color-scheme:dark;--bg:#12151a;--panel:#1a1e25;--card:#222833;--line:#343c4a;--text:#e9ecf1;--muted:#9aa5b5;--accent:#ffb347;
+ --font:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0}.badge{font-size:12px;padding:2px 8px;border-radius:10px;background:#4a3206;color:#ffd9a0;border:1px solid #7a5a1e}
+header .sub{color:var(--muted);font-size:13px}
+#wrap{flex:1;display:flex;min-height:0}#view{flex:1;position:relative;min-width:0;min-height:320px}
+#side{width:440px;overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+@media(max-width:900px){#wrap{flex-direction:column;overflow:auto}#view{flex:none;height:60vh}#side{width:auto;overflow:visible}}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+h2{font-size:14px;margin:0 0 6px}p{margin:4px 0}.muted{color:var(--muted);font-size:12.5px}
+button{font:inherit;font-size:13px;background:#2b323f;color:var(--text);border:1px solid #556;border-radius:7px;padding:5px 10px;cursor:pointer}
+button:hover{background:#364054}button.on{background:var(--accent);color:#2a1a00;border-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chk{display:inline-flex;gap:5px;align-items:center;font-size:13px;margin-right:8px;cursor:pointer}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:13px;margin-top:6px}
+.tblwrap{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{padding:3px 6px;border-bottom:1px solid #2c3340;text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:#283040;cursor:pointer}tr:hover td{background:#2c3546}tr.sel td{background:#4a3a1a}
+.g{font-weight:700;padding:0 5px;border-radius:4px}.gA{background:#1f6f43}.gB{background:#5a5a1f}.gC{background:#444}
+.dom-arterial{color:#ff8a8a}.dom-venous{color:#8ab4ff}.dom-mixed{color:#d0c080}.dom-indeterminate{color:#999}
+#vbtn{position:absolute;left:10px;top:10px;display:flex;gap:5px;flex-wrap:wrap}#hud{position:absolute;left:10px;bottom:10px;font-size:12px;color:var(--muted);background:#000a;padding:4px 8px;border-radius:6px}
+.card{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:5px 0;cursor:pointer}.card:hover{background:#2c3546}
+#cs{width:100%;background:#000;border-radius:8px;display:block}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:12.5px}.kv b{font-weight:600}
+</style></head><body>
+<header><h1 id="ttl"></h1><span class="badge">Research prototype. Not for clinical use. Verify on source images and with Doppler.</span><span class="sub" id="sub"></span></header>
+<div id="wrap"><div id="view"><div id="vbtn"></div><div id="hud">Left drag: rotate · Right drag: pan · Wheel: zoom · Click a white skin dot to select a perforator</div></div>
+<div id="side">
+<section><h2>Source pedicle</h2><div id="pedinfo" class="kv"></div><div id="sides" class="muted" style="margin-top:6px"></div></section>
+<section><h2>Top-Ranked Candidates</h2><p class="muted">Grade A/B candidates from the flap pedicle, ordered by image quality only. This is not a clinical recommendation. Paths marked "check slices" have an indeterminate or venous phase pattern. Click to inspect.</p><div id="recs"></div></section>
+<section id="csSec"><h2>CTA audit: axial slices along the selected perforator</h2>
+ <p class="muted" id="csHint">Select a perforator (table, 3D dot, or candidate card). Its raw arterial-phase axial slices are embedded here, from the source vessel to the fascial exit; the yellow ring marks the traced path on each slice.</p>
+ <canvas id="cs" width="432" height="432" style="display:none"></canvas>
+ <div class="ctl" id="csCtl" style="display:none"><label for="csPos">Slice</label><input type="range" id="csPos" min="0" max="1" value="0"><span id="csPosV"></span></div>
+ <div class="row" id="csBtns" style="display:none;margin-top:6px"><button id="csPlay">Play</button><button id="csOrig">Origin</button><button id="csExit">Fascial exit</button><label class="chk"><input type="checkbox" id="csPlane" checked>Show slice in 3D</label><label class="chk"><input type="checkbox" id="csSheet">Whole sheet</label></div>
+ <div id="csInfo" class="kv" style="margin-top:6px"></div>
+</section>
+<section><h2>Skin paddle</h2><p class="muted">Ellipse on the unrolled skin, centred on the selected perforator.</p>
+ <div class="ctl"><label for="plen">Length</label><input type="range" id="plen" min="40" max="300" value="160"><span id="plenv"></span>
+ <label for="pwid">Width</label><input type="range" id="pwid" min="30" max="160" value="70"><span id="pwidv"></span></div>
+ <div class="row" style="margin-top:6px"><button id="padBtn">Place paddle at selected perforator</button><button id="padClr">Clear</button></div><div id="padInfo" class="muted"></div></section>
+<section><h2>Display</h2><div class="row" id="layers"></div>
+ <div class="ctl"><label for="skinop">Skin opacity</label><input type="range" id="skinop" min="0" max="100" value="30"><span></span></div>
+ <div class="row" style="margin-top:6px"><span class="muted">Grades</span><label class="chk"><input type="checkbox" class="gr" value="A" checked>A</label><label class="chk"><input type="checkbox" class="gr" value="B" checked>B</label><label class="chk"><input type="checkbox" class="gr" value="C">C</label>
+ <label class="chk"><input type="checkbox" id="onlyFlap" checked>Flap pedicle only</label><label class="chk"><input type="checkbox" id="lbl" checked>Labels</label></div>
+ <div class="row" id="srcleg" style="margin-top:6px"></div></section>
+<section><h2>Perforators</h2><p class="muted">u: <span id="uname"></span>. v: <span id="vname"></span>. Click a row to focus.</p>
+ <div class="tblwrap"><table id="tbl"><thead><tr><th>#</th><th>Source</th><th>Gr</th><th>u</th><th>v (mm)</th><th>Depth</th><th>Course</th><th>EA/EL</th><th>Pedicle</th></tr></thead><tbody></tbody></table></div></section>
+<section><details><summary>How to read this page</summary><ul class="muted">
+ <li><b>White dots</b> are where each perforator reaches the skin. The coloured tube is its traced subfascial course back to the source vessel, found with a minimum-cost path through the vessel score W.</li>
+ <li><b>Grades</b>: A means at least 85% of the path is tubular and enhancing, the largest gap is 2 mm or less, there is enhancement at the end, and a subcutaneous continuation is visible. B means at least 70% with gaps of 5 mm or less. C means partly visible only.</li>
+ <li><b>EA/EL</b>: mean enhancement over the path in the arterial phase (CTA − noncontrast) and the delayed phase (late − noncontrast), in HU. <span class="dom-arterial">arterial</span> means EA ≥ 1.15×EL and at least 15 HU higher. <i>indeterminate</i> means the delayed phase is locally misregistered (EL &lt; −20 HU, e.g. bowel motion), so no call is made.</li>
+ <li><b>Course</b>: <i>septocutaneous</i> means at least half of the last 25 mm before the fascia runs in a fat plane (noncontrast HU below −20). Otherwise it is <i>musculocutaneous</i>.</li>
+ <li><b>Pedicle</b>: length along the source pedicle from its origin to the perforator junction, plus the subfascial perforator length (mm).</li>
+ <li>Axial slices follow the CT convention: viewed from the feet, with the patient's right on the image left.</li></ul></details></section>
+</div></div>
+/*LIBS*/
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),M=D.meta,$=id=>document.getElementById(id);
+$('ttl').textContent=M.title;$('sub').textContent=(M.flap=='ALT'?`${M.side} thigh selected automatically · `:'')+`${D.perfs.length} candidates · CTA sheets embedded`;
+$('uname').textContent=M.u_name+' ('+M.u_unit+')';$('vname').textContent=`${M.v_name}, + ${M.v_pos} / − ${M.v_neg}`;
+const b64f=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+const view=$('view'),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.insertBefore(renderer.domElement,view.firstChild);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x12151a);
+const cam=new THREE.PerspectiveCamera(35,1,1,6000);cam.up.set(0,0,1);const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+ctl.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
+scene.add(new THREE.AmbientLight(0xffffff,.55));const dl=new THREE.DirectionalLight(0xffffff,.7);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.35);scene.add(dl2);
+function render(){dl.position.copy(cam.position);dl2.position.set(-cam.position.x,-cam.position.y,cam.position.z+500);renderer.render(scene,cam)}
+ctl.addEventListener('change',render);
+function geom(m){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(b64f(m.v,Float32Array),3));g.setIndex(new THREE.BufferAttribute(b64f(m.f,Uint32Array),1));g.computeVertexNormals();return g}
+const MESH={},vis={};
+for(const [k,nm,c,op,on] of D.layers){if(!D.meshes[k])continue;const g=geom(D.meshes[k]);
+ const mat=new THREE.MeshPhongMaterial({color:c,transparent:op<1,opacity:op,side:THREE.DoubleSide,depthWrite:op>=1,shininess:20});
+ const m=new THREE.Mesh(g,mat);m.renderOrder=k=='skin'?5:(op<1?3:1);MESH[k]=m;scene.add(m);vis[k]=!!on;m.visible=!!on;
+ const l=document.createElement('label');l.className='chk';l.innerHTML=`<input type="checkbox" ${on?'checked':''}><span class="dot" style="background:${c}"></span>${nm}`;$('layers').appendChild(l);
+ l.firstChild.onchange=e=>{vis[k]=e.target.checked;m.visible=vis[k];if(k=='skin')PAD.visible=vis.skin&&!!S.pad;render()}}
+const SKIN=MESH.skin.geometry,UV=b64f(D.meshes.skin.uv,Float32Array);
+const PAD=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshPhongMaterial({color:0xffc27a,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));
+PAD.geometry.setAttribute('position',SKIN.attributes.position);PAD.geometry.setAttribute('normal',SKIN.attributes.normal);PAD.renderOrder=6;PAD.visible=false;scene.add(PAD);
+function sprite(t,col='#fff',sc=13){const c=document.createElement('canvas'),x=c.getContext('2d');x.font='bold 22px sans-serif';const w=Math.ceil(x.measureText(t).width)+16;c.width=w;c.height=32;
+ x.font='bold 22px sans-serif';x.fillStyle=col;x.strokeStyle='#000';x.lineWidth=4;x.textAlign='center';x.strokeText(t,w/2,24);x.fillText(t,w/2,24);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(sc*w/32,sc,1);s.renderOrder=20;return s}
+const V3=a=>new THREE.Vector3(a[0],a[1],a[2]);
+function tube(pts,r,col,op=1){return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V3)),Math.max(16,pts.length*2),r,8),new THREE.MeshPhongMaterial({color:col,emissive:col,emissiveIntensity:.3,transparent:op<1,opacity:op}))}
+// pedicles
+const PEDG=new THREE.Group();scene.add(PEDG);
+for(const p of D.pedicles){if(p.pts.length<2)continue;const t=tube(p.pts,p.r,p.color);t.renderOrder=2;PEDG.add(t)}
+{const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" checked><span class="dot" style="background:#ff8c42"></span>Source pedicle(s)';$('layers').appendChild(l);l.firstChild.onchange=e=>{PEDG.visible=e.target.checked;render()}}
+// landmarks and lines
+const LMG=new THREE.Group();scene.add(LMG);
+for(const m of D.marks){const s=new THREE.Mesh(new THREE.SphereGeometry(3.2,16,12),new THREE.MeshBasicMaterial({color:m.color}));s.position.copy(V3(m.p));LMG.add(s);const t=sprite(m.name,m.color,11);t.position.copy(V3(m.p)).add(new THREE.Vector3(0,0,9));LMG.add(t)}
+for(const L of D.lines){const g=new THREE.BufferGeometry().setFromPoints(L.pts.map(V3));const l=new THREE.Line(g,L.dashed?new THREE.LineDashedMaterial({color:L.color,dashSize:5,gapSize:4,depthTest:false,transparent:true,opacity:.85}):new THREE.LineBasicMaterial({color:L.color}));l.computeLineDistances();l.renderOrder=9;LMG.add(l)}
+{const l=document.createElement('label');l.className='chk';l.innerHTML='<input type="checkbox" checked>Landmarks & reference line';$('layers').appendChild(l);l.firstChild.onchange=e=>{LMG.visible=e.target.checked;render()}}
+// perforators
+const P=D.perfs,PO={},balls=[],PG=new THREE.Group();scene.add(PG);const isFlap=p=>M.flap_srcs.includes(p.src);
+for(const p of P){const g=new THREE.Group(),col=D.src[p.src].color,pts=p.path.concat([p.exit]);const r=p.grade=='A'?1.0:p.grade=='B'?.75:.5;
+ if(pts.length>2){const t=tube(pts,r,col,p.grade=='C'?.6:1);g.add(t);g.userData.t=t}
+ const s=new THREE.Mesh(new THREE.SphereGeometry(p.grade=='A'?2.7:2.1,14,10),new THREE.MeshPhongMaterial({color:0xffffff,emissive:col,emissiveIntensity:.55}));s.position.copy(V3(p.skin));s.userData.pid=p.id;g.add(s);balls.push(s);
+ const sk=new THREE.BufferGeometry().setFromPoints([V3(p.exit),V3(p.skin)]);g.add(new THREE.Line(sk,new THREE.LineBasicMaterial({color:col})));
+ const sp=sprite(String(p.id),'#fff',9);const c0=V3(p.skin),n=c0.clone().sub(V3(p.exit));n.z=0;n.normalize();sp.position.copy(c0).addScaledVector(n,7);g.add(sp);
+ g.userData.s=s;g.userData.sp=sp;PO[p.id]=g;PG.add(g)}
+for(const [k,s] of Object.entries(D.src)){const e=document.createElement('span');e.className='chk';e.innerHTML=`<span class="dot" style="background:${s.color}"></span>${s.name}`;$('srcleg').appendChild(e)}
+// camera
+const BB=new THREE.Box3().setFromObject(MESH.skin),CTR=BB.getCenter(new THREE.Vector3()),SZ=BB.getSize(new THREE.Vector3()).length();
+function setView(dir,target,dist){const d=new THREE.Vector3(...dir).normalize();ctl.target.copy(target||CTR);cam.position.copy(ctl.target).addScaledVector(d,dist||SZ*1.25);ctl.update();render()}
+for(const [k,dir] of Object.entries(M.views)){const b=document.createElement('button');b.textContent=k[0].toUpperCase()+k.slice(1);b.onclick=()=>setView(dir);$('vbtn').appendChild(b)}
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();render()}
+addEventListener('resize',resize);
+// state
+const S={sel:null,pad:null};const grades=()=>[...document.querySelectorAll('.gr')].filter(c=>c.checked).map(c=>c.value);
+const fu=u=>M.u_unit=='cm'?(u/10).toFixed(1):u.toFixed(0),fv=v=>(v>=0?'+':'')+v.toFixed(0);
+const shown=p=>grades().includes(p.grade)&&(!$('onlyFlap').checked||isFlap(p));
+function applyVis(){for(const p of P){const g=PO[p.id];g.visible=shown(p)||p.id==S.sel;g.userData.sp.visible=$('lbl').checked;g.userData.s.scale.setScalar(p.id==S.sel?1.8:1)}
+ MESH.skin.material.opacity=+$('skinop').value/100;render()}
+document.querySelectorAll('.gr').forEach(c=>c.onchange=()=>{applyVis();table()});$('onlyFlap').onchange=()=>{applyVis();table()};$('lbl').onchange=applyVis;
+$('skinop').oninput=e=>{e.target.nextElementSibling.textContent=e.target.value+'%';applyVis()};$('skinop').nextElementSibling.textContent='30%';
+const pedTxt=p=>p.ptot!=null?`${p.ptot.toFixed(0)} mm`:'–';
+function table(){const tb=$('tbl').tBodies[0];tb.innerHTML='';for(const p of P){if(!shown(p))continue;const tr=document.createElement('tr');if(p.id==S.sel)tr.className='sel';
+ tr.innerHTML=`<td>${p.id}</td><td><span class="dot" style="background:${D.src[p.src].color}"></span> ${p.src}</td><td><span class="g g${p.grade}">${p.grade}</span></td><td>${fu(p.u)}</td><td>${fv(p.v)}</td><td>${p.depth.toFixed(0)}</td><td>${p.course.slice(0,5)}${p.row?' · '+p.row:''}</td><td class="dom-${p.dom}">${p.ea}/${p.el}${p.chk?' ⚠':''}</td><td>${pedTxt(p)}</td>`;
+ tr.onclick=()=>select(p.id,true);tb.appendChild(tr)}}
+// pedicle info
+{const el=$('pedinfo');let h='';
+ if(M.flap=='ALT'){const q=M.pedicle;h+=`<span>Source</span><b>Lateral circumflex femoral a. → descending branch (${M.side} thigh)</b><span>Origin level</span><b>k=${q.origin_k}</b><span>Traced length</span><b>${q.length.toFixed(0)} mm (origin → distal end of descending branch)</b><span>Caliber at origin</span><b>${q.caliber.toFixed(1)} mm (EA>120 HU lumen)</b><span>Enhancement EA / EL</span><b class="dom-${q.dominance}">${q.ea} / ${q.el} HU → ${q.dominance} (A−V ${q.ea-Math.max(0,q.el)} HU)</b><span>ASIS → patella</span><b>${(M.axis_len/10).toFixed(1)} cm</b>`;
+  $('sides').innerHTML='Side selection (automatic): '+Object.entries(M.sides).map(([s,v])=>`${s}: score ${v.score} (descending-branch continuity ${Math.round(v.clarity.wfrac*100)}%, ${v.clarity.desc_len_mm.toFixed(0)} mm, ${v.lcfa_AB} LCFA A/B perforators, pedicle ${v.pedicle_dominance})`).join('; ')}
+ else{for(const [s,q] of Object.entries(M.pedicles))h+=`<span>${s[0].toUpperCase()+s.slice(1)} DIEA</span><b>${q.length.toFixed(0)} mm from iliac origin (k ${q.origin_k}→${q.cranial_k}), caliber ${q.caliber.toFixed(1)} mm, <span class="dom-${q.dominance}">EA/EL ${q.ea}/${q.el} HU (${q.dominance})</span></b>`}
+ el.innerHTML=h}
+// recommendations
+for(const id of D.rec){const p=P.find(q=>q.id==id);const d=document.createElement('div');d.className='card';
+ d.innerHTML=`<b>#${p.id}</b> <span class="g g${p.grade}">${p.grade}</span> <span class="dot" style="background:${D.src[p.src].color}"></span> ${D.src[p.src].name}<br><span class="muted">u ${fu(p.u)} ${M.u_unit}, v ${fv(p.v)} mm · ${p.course}${p.row?' · '+p.row+' row':''} · depth ${p.depth.toFixed(0)} mm · <span class="dom-${p.dom}">EA/EL ${p.ea}/${p.el} (${p.dom})${p.chk?' · ⚠ check slices':''}</span> · pedicle ${pedTxt(p)}</span>`;
+ d.onclick=()=>select(id,true);$('recs').appendChild(d)}
+if(!D.rec.length)$('recs').innerHTML='<p class="muted">No grade A/B perforator from the flap pedicle.</p>';
+// selection & raycast
+const ray=new THREE.Raycaster();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>4)return;const r=renderer.domElement.getBoundingClientRect();
+ ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);const h=ray.intersectObjects(balls.filter(b=>b.parent.visible));if(h.length)select(h[0].object.userData.pid,false)});
+function select(id,fly){S.sel=id;const p=P.find(q=>q.id==id);applyVis();table();if(fly){const n=V3(p.skin).sub(V3(p.exit));n.z=0;n.normalize();setView([n.x,n.y,.35],V3(p.exit),260)}
+ csLoad(id);if(S.pad)placePad()}
+// ---- CTA slice audit
+const csC=$('cs'),csX=csC.getContext('2d');let CS=null,csImg=null,csTimer=null;const plane=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,opacity:.92,depthWrite:false}));plane.visible=false;plane.renderOrder=7;scene.add(plane);
+const tileC=document.createElement('canvas');
+function csLoad(id){CS=D.cs[String(id)];const on=!!CS;for(const e of ['cs'])$(e).style.display=on?'block':'none';$('csCtl').style.display=on?'grid':'none';$('csBtns').style.display=on?'flex':'none';
+ $('csHint').style.display=on?'none':'block';if(!on){plane.visible=false;render();return}
+ csImg=new Image();csImg.onload=()=>{$('csPos').max=CS.k.length-1;$('csPos').value=CS.exit_i;csDraw()};csImg.src=CS.img}
+function csDraw(){if(!CS||!csImg.complete)return;const i=+$('csPos').value,s=CS.size,W=csC.width,f=W/s,p=P.find(q=>q.id==S.sel);
+ csX.fillStyle='#000';csX.fillRect(0,0,W,W);
+ if($('csSheet').checked){const cols=CS.cols,rows=Math.ceil(CS.k.length/cols),sc=Math.min(W/(cols*s),W/(rows*s));csX.drawImage(csImg,0,0,cols*s,rows*s,0,0,cols*s*sc,rows*s*sc);
+  csX.strokeStyle='#ffd400';csX.lineWidth=2;csX.strokeRect((i%cols)*s*sc,Math.floor(i/cols)*s*sc,s*sc,s*sc)}
+ else{csX.drawImage(csImg,(i%CS.cols)*s,Math.floor(i/CS.cols)*s,s,s,0,0,W,W);const m=CS.marks[i];
+  if(m){csX.strokeStyle='#ffd400';csX.lineWidth=2;csX.beginPath();csX.arc(m[1]*f,m[0]*f,9,0,7);csX.stroke()}
+  if(i==CS.exit_i){csX.strokeStyle='#3ddc97';csX.beginPath();csX.arc(CS.skin[1]*f,CS.skin[0]*f,6,0,7);csX.stroke()}
+  csX.font='bold 13px sans-serif';csX.fillStyle='#fff';csX.fillText(`k=${CS.k[i]}  z=${(-CS.k[i]*M.dz).toFixed(1)} mm`,8,18);
+  csX.fillText(i==CS.exit_i?'fascial exit slice (green ring = skin point)':i==CS.origin_i?'source-vessel junction slice':'',8,W-10);
+  csX.font='11px sans-serif';csX.fillText('R',6,W/2);csX.fillText('L',W-14,W/2);csX.fillText('A',W/2,32)}
+ $('csPosV').textContent=`${i+1}/${CS.k.length}`;
+ $('csInfo').innerHTML=`<span>Perforator</span><b>#${p.id} · ${D.src[p.src].name} · grade ${p.grade}</b><span>Path</span><b>${p.len.toFixed(0)} mm subfascial, ${Math.round(p.frac*100)}% tubular, max gap ${p.gap} mm</b><span>Enhancement</span><b class="dom-${p.dom}">EA ${p.ea} / EL ${p.el} HU, A−V ${p.av} HU → ${p.dom}${p.chk?' ⚠ check slices by hand':''}</b><span>Course</span><b>${p.course} (fat fraction ${p.fat})${p.row?' · '+p.row+' row':''}</b><span>Skin point</span><b>u ${fu(p.u)} ${M.u_unit} · v ${fv(p.v)} mm · depth ${p.depth} mm</b><span>Slices</span><b>k ${CS.k[0]}–${CS.k[CS.k.length-1]} (every ${CS.k.length>1?CS.k[1]-CS.k[0]:1}), crop x ${CS.x0}, y ${CS.y0}, ${CS.size}px</b>`;
+ // 3D plane
+ if($('csPlane').checked){tileC.width=tileC.height=s;const t=tileC.getContext('2d');t.drawImage(csImg,(i%CS.cols)*s,Math.floor(i/CS.cols)*s,s,s,0,0,s,s);
+  if(plane.material.map)plane.material.map.dispose();const tx=new THREE.CanvasTexture(tileC);tx.flipY=false;plane.material.map=tx;plane.material.needsUpdate=true;
+  plane.scale.set(s*M.px,s*M.px,1);plane.position.set((CS.x0+s/2)*M.px,(CS.y0+s/2)*M.px,-CS.k[i]*M.dz);plane.visible=true}else plane.visible=false;render()}
+$('csPos').oninput=csDraw;$('csSheet').onchange=csDraw;$('csPlane').onchange=csDraw;
+$('csOrig').onclick=()=>{$('csPos').value=CS.origin_i;csDraw()};$('csExit').onclick=()=>{$('csPos').value=CS.exit_i;csDraw()};
+$('csPlay').onclick=()=>{if(csTimer){clearInterval(csTimer);csTimer=null;$('csPlay').textContent='Play';return}$('csPlay').textContent='Stop';
+ const a=Math.min(CS.origin_i,CS.exit_i),b=Math.max(CS.origin_i,CS.exit_i);let i=a;csTimer=setInterval(()=>{$('csPos').value=i;csDraw();i=i>=b?a:i+1},260)};
+// ---- skin paddle
+function placePad(){const p=P.find(q=>q.id==S.sel);if(!p){$('padInfo').textContent='Select a perforator first.';return}S.pad={u:p.u,v:p.v};
+ const L=+$('plen').value/2,Wd=+$('pwid').value/2,idx=SKIN.index.array,a=[];const inn=(u,v)=>((u-S.pad.u)/L)**2+((v-S.pad.v)/Wd)**2<=1;
+ for(let i=0;i<idx.length;i+=3){const A=idx[i],B=idx[i+1],C=idx[i+2];const v1=UV[A*2+1],v2=UV[B*2+1],v3=UV[C*2+1];if(Math.max(v1,v2,v3)-Math.min(v1,v2,v3)>60)continue;
+  if(inn((UV[A*2]+UV[B*2]+UV[C*2])/3,(v1+v2+v3)/3))a.push(A,B,C)}
+ PAD.geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(a),1));PAD.visible=vis.skin;
+ const ins=P.filter(q=>inn(q.u,q.v)&&isFlap(q)&&q.grade!='C');
+ $('padInfo').innerHTML=`Paddle ${$('plen').value}×${$('pwid').value} mm centred on #${p.id}. Flap-pedicle A/B perforators inside: ${ins.map(q=>'#'+q.id+' ('+q.grade+')').join(', ')||'none'}.`;render()}
+$('padBtn').onclick=placePad;$('padClr').onclick=()=>{S.pad=null;PAD.visible=false;$('padInfo').textContent='';render()};
+for(const id of ['plen','pwid']){$(id).oninput=e=>{$(id+'v').textContent=e.target.value+' mm';if(S.pad)placePad()};$(id+'v').textContent=$(id).value+' mm'}
+resize();applyVis();table();setView(M.views.oblique||M.views.anterior);
+{const h=/sel=(\d+)/.exec(location.hash);if(h&&P.find(q=>q.id==+h[1]))select(+h[1],true);else if(D.rec.length)csLoad(null)}
+window.__ok=true;
+</script></body></html>

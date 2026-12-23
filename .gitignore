@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*_env/
+_cache/
+phantom_demo/
+out/
+*.npy
+*.dcm

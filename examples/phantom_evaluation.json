@@ -1,0 +1,76 @@
+{
+ "perforators": [
+  {
+   "name": "P1",
+   "diameter": 1.2,
+   "source": "PER",
+   "true_u": 36,
+   "true_v": 20,
+   "detected": true,
+   "id": 5,
+   "grade": "A",
+   "found_source": "PER",
+   "u": 35.2,
+   "v": 22.2,
+   "error_mm": 2.3
+  },
+  {
+   "name": "P2",
+   "diameter": 1.0,
+   "source": "PER",
+   "true_u": 54,
+   "true_v": 28,
+   "detected": true,
+   "id": 7,
+   "grade": "A",
+   "found_source": "PER",
+   "u": 52.8,
+   "v": 27.7,
+   "error_mm": 1.2
+  },
+  {
+   "name": "P3",
+   "diameter": 0.8,
+   "source": "PER",
+   "true_u": 72,
+   "true_v": 15,
+   "detected": true,
+   "id": 12,
+   "grade": "B",
+   "found_source": "PER",
+   "u": 71.2,
+   "v": 15.4,
+   "error_mm": 0.9
+  },
+  {
+   "name": "P4",
+   "diameter": 0.6,
+   "source": "PTA",
+   "true_u": 90,
+   "true_v": 80,
+   "detected": true,
+   "id": 18,
+   "grade": "B",
+   "found_source": "PTA",
+   "u": 88.8,
+   "v": 84.2,
+   "error_mm": 4.4
+  },
+  {
+   "name": "P5",
+   "diameter": 0.45,
+   "source": "PER",
+   "true_u": 108,
+   "true_v": 24,
+   "detected": false
+  }
+ ],
+ "false_positives": {
+  "A": 0,
+  "B": 0,
+  "C": 21
+ },
+ "candidates": 25,
+ "fibula_length_mm": 150.4,
+ "true_fibula_length_mm": 152.0
+}

@@ -1,0 +1,48 @@
+{
+ "case_id": "example_fibula",
+ "dicom_root": "/path/to/deidentified_dicom",
+ "manifest": "manifest.json",
+ "series": {
+  "pre": "1",
+  "cta": "2",
+  "late": "3",
+  "pre_lowres": "1lo"
+ },
+ "slice_index_range": [
+  100,
+  700
+ ],
+ "crop_yx": [
+  100,
+  350,
+  100,
+  350
+ ],
+ "lowres_step": 2,
+ "side": "right",
+ "seed_slice_k": 250,
+ "trunk_seeds": {
+  "ATA": [
+   100,
+   100
+  ],
+  "PTA": [
+   150,
+   150
+  ],
+  "PER": [
+   150,
+   100
+  ],
+  "GSV": [
+   100,
+   200
+  ],
+  "SSV": [
+   200,
+   150
+  ]
+ },
+ "osteotomy_margin_cm": 6.0,
+ "note": "PLACEHOLDERS: the series numbers, slice range, crop box, seed slice and seeds are invented round numbers, not taken from any scan. Fill in your own. Replace every value. Paths are relative to this file. Seeds are [row, column] inside the crop box on slice seed_slice_k, counted from the first slice of slice_index_range (most cranial = 0)."
+}

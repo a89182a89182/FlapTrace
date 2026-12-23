@@ -1,0 +1,53 @@
+{
+ "case_id": "synthetic_calf_phantom",
+ "synthetic": true,
+ "dicom_root": "dicom",
+ "manifest": "manifest.json",
+ "series": {
+  "pre": "101",
+  "cta": "102",
+  "late": "103",
+  "pre_lowres": "101lo"
+ },
+ "slice_index_range": [
+  0,
+  219
+ ],
+ "crop_yx": [
+  0,
+  192,
+  0,
+  192
+ ],
+ "lowres_step": 2,
+ "side": "right",
+ "seed_slice_k": 102,
+ "trunk_seeds": {
+  "ATA": [
+   78,
+   82
+  ],
+  "PTA": [
+   115,
+   107
+  ],
+  "PER": [
+   119,
+   76
+  ],
+  "GSV": [
+   73,
+   158
+  ],
+  "SSV": [
+   162,
+   90
+  ]
+ },
+ "osteotomy_margin_cm": 3.0,
+ "paddle_mm": [
+  60,
+  36
+ ],
+ "note": "Synthetic phantom. Seeds are [row, column] on slice seed_slice_k, counted from the most cranial slice."
+}

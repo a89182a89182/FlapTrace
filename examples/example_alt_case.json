@@ -1,0 +1,44 @@
+{
+ "flap": "ALT",
+ "case_id": "example_alt",
+ "title": "FlapTrace — Anterolateral Thigh (ALT) Flap 3D Planner (Research Prototype)",
+ "dicom_root": "/path/to/deidentified_dicom",
+ "series": {
+  "pre": "1",
+  "cta": "2",
+  "late": "3"
+ },
+ "k_range": [
+  100,
+  600
+ ],
+ "sides": [
+  "right",
+  "left"
+ ],
+ "lcfa_sector_deg": [
+  -35,
+  110
+ ],
+ "lcfa_search_frac": [
+  0.28,
+  0.7
+ ],
+ "band_frac": [
+  0.12,
+  0.92
+ ],
+ "band_sector_deg": [
+  -60,
+  160
+ ],
+ "max_cost": 60.0,
+ "max_len": 95,
+ "out_dir": "out_alt",
+ "prefix": "alt",
+ "skin_offset_mm": [
+  -45,
+  90
+ ],
+ "note": "PLACEHOLDERS: the series numbers and k_range are invented round numbers, not taken from any scan. Fill in your own. Replace dicom_root, series numbers and k_range (0 = most cranial slice of the arterial series). The scan must include both sides of the pelvis. Landmarks and pedicle are found automatically; the anatomical limits can be changed here."
+}

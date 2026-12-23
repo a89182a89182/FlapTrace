@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: If you use FlapTrace, please cite the accompanying tutorial.
+title: FlapTrace
+version: 1.0.0
+date-released: 2026-12-22
+license: GPL-3.0-only
+authors:
+  - family-names: Lei
+    given-names: Yung-Hsu
+    orcid: https://orcid.org/0000-0002-1721-4262
+  - family-names: Shih
+    given-names: Hsiang-Shun

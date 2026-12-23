@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>/*TITLE*/</title>
+<style>
+:root{ /* layout: 3D stage left, one scrolling work panel right; single dark theme by choice */
+ color-scheme:dark;--bg:#12151a;--panel:#1a1e25;--card:#222833;--line:#343c4a;--text:#e9ecf1;--muted:#9aa5b5;--accent:#ffb347;--accent-ink:#2a1a00;
+ --ok:#3ddc97;--lost:#ff7b7b;--unk:#ffd866;--per:#ffa032;--ata:#b07cff;--pta:#2fd0a8;--pop:#ff4d4d;--oth:#6f8fb8;
+ --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.55;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;font-weight:700}
+.badge{font-size:12px;padding:2px 8px;border-radius:10px;background:#4a3206;color:#ffd9a0;border:1px solid #7a5a1e}
+header .sub{color:var(--muted);font-size:13px}
+#wrap{flex:1;display:flex;min-height:0}
+#view{flex:1;position:relative;min-width:0;min-height:320px}
+#side{width:410px;overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+@media(max-width:900px){#wrap{flex-direction:column;overflow:auto}#view{flex:none;height:62vh}#side{width:auto;border-left:0;border-top:1px solid var(--line);overflow:visible}}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+h2{font-size:14px;margin:0 0 6px;font-weight:700}
+p{margin:4px 0}small,.muted{color:var(--muted);font-size:12.5px}
+button{font:inherit;background:#2b323f;color:var(--text);border:1px solid #556;border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover{background:#384153}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}button.primary:hover{background:#ffc56e}
+button.on{background:#5a3a0c;border-color:var(--accent)}button[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}
+.steps div{font-size:12px;text-align:center;padding:5px 2px;border-radius:6px;background:#2a303b;color:var(--muted);border:1px solid transparent}
+.steps div.cur{background:#5a3a0c;color:#fff;border-color:var(--accent);font-weight:700}.steps div.done{color:var(--ok)}
+#stepText{font-size:15px;font-weight:700;margin:2px 0 6px}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;margin-top:6px}.ctl input{width:100%}.ctl span{font-variant-numeric:tabular-nums;color:var(--muted);min-width:52px;text-align:right}
+label.chk{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.pick{display:block;width:100%;text-align:left;margin-top:5px}.pick b{font-variant-numeric:tabular-nums}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:6px;cursor:pointer;background:#1d222b}.rec:hover{border-color:var(--accent)}
+.rec .g{grid-row:span 2;align-self:center;font-weight:700;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--per);color:#221200}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:4px 4px;text-align:right}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--card)}tbody tr{cursor:pointer}tbody tr:hover{background:#2b3240}tr.sel{background:#4a3410}
+.tblwrap{max-height:300px;overflow:auto}
+.tag{padding:1px 7px;border-radius:9px;font-size:11.5px;white-space:nowrap}.t-ok{background:#0f3d2a;color:var(--ok)}.t-lost{background:#4b1d1d;color:#ffc2c2}.t-unk{background:#4a3f12;color:var(--unk)}.t-flap{background:#5b3a12;color:#ffd9a6}.t-gone{background:#333;color:#bbb}
+#hud{position:absolute;left:12px;top:10px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+#hint{background:rgba(18,21,26,.86);border:1px solid var(--accent);border-radius:8px;padding:6px 12px;font-size:15px;font-weight:700;max-width:70%}
+#views{pointer-events:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}#views button{padding:4px 9px;font-size:13px;background:rgba(34,40,51,.9)}
+#nav{position:absolute;left:12px;bottom:10px;background:rgba(18,21,26,.8);border-radius:8px;padding:5px 10px;font-size:12.5px;color:var(--muted);pointer-events:none}
+#card{position:absolute;right:12px;bottom:10px;width:280px;max-width:calc(100% - 24px);background:rgba(26,30,37,.96);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:none}
+#card h3{margin:0 0 4px;font-size:15px}#card dl{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:4px 0 8px}#card dt{color:var(--muted)}#card dd{margin:0}
+#msg{min-height:20px;margin-top:6px;color:#9fd3ff}#msg.err{color:var(--lost)}
+details summary{cursor:pointer;font-weight:700}details ul{margin:6px 0 0;padding-left:18px}details li{margin:3px 0}
+.sum{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center}.sum b{font-variant-numeric:tabular-nums;font-size:16px}
+canvas{display:block}
+</style></head><body>
+<header><h1>/*TITLE*/</h1><span class="badge">Research prototype. Not for clinical use. Verify on source images and with Doppler.</span>
+<span class="sub">Reconstructed from a lower-extremity CTA. Place a skin paddle, pick a main perforator, then see which donor-site perforators remain after the fibula and peroneal vessels are taken.</span></header>
+<div id="wrap">
+<div id="view">
+ <div id="hud"><div id="hint"></div><div id="views"><button data-v="lat">Lateral</button><button data-v="post">Posterior</button><button data-v="ant">Anterior</button><button data-v="med">Medial</button></div></div>
+ <div id="nav">Drag: rotate · wheel or pinch: zoom · right-drag or two fingers: pan · click a white dot: inspect that perforator</div>
+ <div id="card"><h3 id="cTitle"></h3><dl id="cBody"></dl><div class="row"><button class="primary" id="cMain">Set as main perforator</button><button id="cClose">Close</button></div><p class="muted" id="cNote"></p></div>
+</div>
+<div id="side">
+<section>
+ <div class="steps"><div data-s="1">1 Skin paddle</div><div data-s="2">2 Perforator</div><div data-s="3">3 Harvest</div><div data-s="4">4 Donor site</div></div>
+ <div id="stepText"></div>
+ <div class="row"><button id="place">Click to place skin paddle</button><button id="demo">Use top candidate</button><button id="reset">Start over</button></div>
+ <div class="ctl"><label for="plen">Paddle length</label><input type="range" id="plen" min="30" max="260" value="120"><span id="plenv"></span>
+  <label for="pwid">Paddle width</label><input type="range" id="pwid" min="20" max="140" value="60"><span id="pwidv"></span>
+  <label for="rprox">Keep proximal</label><input type="range" id="rprox" min="20" max="120" value="60"><span id="rproxv"></span>
+  <label for="rdist">Keep distal</label><input type="range" id="rdist" min="20" max="120" value="60"><span id="rdistv"></span></div>
+ <p class="muted" id="pinfo"></p>
+ <div id="inlist"></div>
+ <div class="row" style="margin-top:8px"><button class="primary" id="harv">Harvest flap</button><button id="back">Undo</button></div>
+ <div id="msg" role="status"></div>
+</section>
+<section id="csSec"><h2>Axial CTA slice audit: how the perforator runs between the muscles</h2>
+ <p class="muted" id="csHint">Pick an orange peroneal perforator (white dot in 3D, table row, or candidate card). Its axial CTA slices appear here, level by level, from the origin to the point where it pierces the deep fascia.</p>
+ <canvas id="cs" width="528" height="528" style="width:100%;border-radius:8px;display:none;background:#000"></canvas>
+ <div class="ctl" id="csCtl" style="display:none"><label for="csPos">Along course</label><input type="range" id="csPos" min="0" max="10" value="0" step="1"><span id="csPosV"></span></div>
+ <div class="row" id="csBtns" style="display:none;margin-top:6px"><button id="csPlay">Play</button><button id="csTop">View slice from above</button><label class="chk"><input type="checkbox" id="csShow" checked>Show slice in 3D</label><label class="chk"><input type="checkbox" id="csCut">Cut away proximal part</label></div>
+ <p class="muted" id="csInfo"></p>
+</section>
+<section><h2>Pedicle course and length</h2><div id="pedinfo"></div><div class="row" style="margin-top:6px"><button id="pedOnly">Show bone and pedicle only</button></div></section>
+<section id="sumSec"><h2>What remains at the donor site after harvest</h2><div id="summary" class="muted">Press "Harvest flap" to list the perforators that remain.</div></section>
+<section><h2>Top-Ranked Candidates (peroneal)</h2><p class="muted">Ordered by image continuity only. This is not a clinical recommendation; no one has checked these against the source images. Click to inspect.</p><div id="recs"></div></section>
+<section><h2>Display</h2>
+ <div class="row" id="layers"></div>
+ <div class="ctl"><label for="skinop">Skin opacity</label><input type="range" id="skinop" min="0" max="100" value="35"><span></span></div>
+ <div class="row" style="margin-top:6px"><span class="muted">Perforator grade</span><label class="chk"><input type="checkbox" class="gr" id="grA" value="A" checked>A continuous</label><label class="chk"><input type="checkbox" class="gr" id="grB" value="B" checked>B probable</label><label class="chk"><input type="checkbox" class="gr" id="grC" value="C">C unconfirmed</label><label class="chk"><input type="checkbox" id="lbl" checked>Labels</label></div>
+</section>
+<section><h2>All candidates</h2>
+ <div class="row"><label class="chk"><input type="checkbox" id="onlyPer" checked>Peroneal only</label><span class="muted">Click a row to go to that perforator</span></div>
+ <div class="tblwrap"><table id="tbl"><thead><tr><th>ID</th><th>Source vessel</th><th>Grade</th><th>Below fibular head</th><th>From fibula line</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section><details><summary>How to read this page</summary><ul>
+ <li><b>Yellow patch</b>: the skin paddle you placed. Change its size with the paddle sliders. <b>Light blue line</b>: the pedicle once a main perforator is chosen, from the peroneal origin along the peroneal vessels to the perforator origin. The white part is the perforator itself.</li>
+ <li><b>Axial slice audit</b>: choose a peroneal perforator and move the "Along course" slider to follow it from the peroneal vessels to the deep fascia. The same slice is drawn in the 3D view. Axial images follow the CT convention (seen from the feet), so left and right are mirrored when you look down from proximal in 3D.</li>
+ <li><b>White dots</b>: the skin point over each fascial exit. The coloured tube is its traced subfascial path back to the source trunk.</li>
+ <li><b>Colours</b>: orange, peroneal vessels; purple, anterior tibial; green, posterior tibial; red, popliteal and tibioperoneal trunk.</li>
+ <li><b>Below fibular head</b>: distance from the tip of the fibular head down the leg, in cm. Fibular head tip to lateral malleolus tip is about <span id="flen"></span> cm.</li>
+ <li><b>From fibula line</b>: distance along the skin from the white dashed line, in mm. Posterior is towards the calf, anterior towards the tibial crest. The dashed line is the fibula projected outwards from the centre of the leg. It can lie up to 1 cm from the palpated posterior border.</li>
+ <li><b>Status after harvest</b>: "Remains" means the source is the anterior tibial, posterior tibial or popliteal vessels. "Source removed" means the source is the peroneal vessels and the perforator did not go with the flap. "Uncertain" means it arises distal to the distal osteotomy, where retrograde perfusion can only be judged during surgery.</li>
+</ul></details></section>
+<section><details><summary>Known limits</summary><ul>
+ <li>Veins may already be filled in the arterial phase, so arteries and venae comitantes are not separated. "Source vessel" means the vascular bundle, not proof of an artery.</li>
+ <li>Every candidate is detected by software and none has been reviewed by hand. Some may be muscular branches that only reach the deep fascia.</li>
+ <li>Fascial exits carry an error of about 2 to 3 mm. Confirm skin positions with Doppler.</li>
+ <li>Individual muscles are not segmented. Read the slices to decide which muscle a perforator crosses. Only peroneal perforators have slices.</li>
+ <li>No muscle cuff is simulated. "Source removed" follows connectivity on the images, not measured blood flow.</li>
+ <li>A vessel that is not shown may still exist. CTA misses most vessels below about 0.6 mm.</li>
+</ul></details></section>
+</div></div>
+/*LIBS*/
+<script id="data" type="application/json">/*DATA*/</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),M=D.meta,$=id=>document.getElementById(id);
+const b64f=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+const view=$('view');const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.insertBefore(renderer.domElement,view.firstChild);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x12151a);
+const cam=new THREE.PerspectiveCamera(35,1,1,5000);cam.up.set(0,0,1);const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.55));const dl=new THREE.DirectionalLight(0xffffff,.7);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.35);scene.add(dl2);
+const COL={POP:0xff4d4d,ATA:0xb07cff,PTA:0x2fd0a8,PER:0xffa032,OTH:0x6f8fb8},hex=c=>'#'+c.toString(16).padStart(6,'0');
+const NAME={POP:'Popliteal/TP',ATA:'Anterior tibial',PTA:'Posterior tibial',PER:'Peroneal'};
+const REC=/*REC*/[];
+const stay=new THREE.Group(),flap=new THREE.Group();scene.add(stay,flap);
+function geom(m){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(b64f(m.v,Float32Array),3));g.setIndex(new THREE.BufferAttribute(b64f(m.f,Uint32Array),1));g.computeVertexNormals();return g}
+const G={},MESH={},vis={};
+const defs=[['skin','Skin',0xe8b89a,.35,1],['muscle','Muscle',0x9c4a44,.55,0],['bone','Tibia, femur, foot bones',0xe9e3d0,1,1],['fibula','Fibula',0xffd866,1,1],['v_per','Peroneal vessels',COL.PER,1,1],['v_ata','Anterior tibial vessels',COL.ATA,1,1],['v_pta','Posterior tibial vessels',COL.PTA,1,1],['v_pop','Popliteal a./TP trunk',COL.POP,1,1],['v_other','Superficial veins and other',COL.OTH,1,1]];
+for(const [k,nm,c,op,on] of defs){G[k]=geom(D.meshes[k]);const mat=new THREE.MeshPhongMaterial({color:c,transparent:op<1,opacity:op,side:THREE.DoubleSide,depthWrite:op>=1,shininess:20});
+ const a=new THREE.Mesh(G[k],mat);a.renderOrder=op<1?(k=='skin'?3:2):1;MESH[k]=a;stay.add(a);vis[k]=!!on;
+ const l=document.createElement('label');l.className='chk';l.innerHTML=`<input type="checkbox" id="ly_${k}" ${on?'checked':''}><span class="dot" style="background:${hex(c)}"></span>${nm}`;$('layers').appendChild(l);
+ l.firstChild.onchange=e=>{vis[k]=e.target.checked;refresh()}}
+const CTX=new THREE.Mesh(geom(D.meshes.skin_ctx),new THREE.MeshPhongMaterial({color:0xe8b89a,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));CTX.renderOrder=3;stay.add(CTX);
+const base={},FL={};['skin','fibula','v_per'].forEach(k=>{base[k]=G[k].index.array.slice();const g=new THREE.BufferGeometry();g.setAttribute('position',G[k].attributes.position);g.setAttribute('normal',G[k].attributes.normal);g.setIndex(new THREE.BufferAttribute(new Uint32Array(0),1));
+ const mat=MESH[k].material.clone();if(k=='skin'){mat.color.set(0xffc27a);mat.opacity=.85}const m=new THREE.Mesh(g,mat);m.renderOrder=4;FL[k]=m;flap.add(m)});
+function split(k,pred){const idx=base[k],pos=G[k].attributes.position.array,a=[],b=[];for(let i=0;i<idx.length;i+=3)(pred(idx[i],idx[i+1],idx[i+2],pos)?b:a).push(idx[i],idx[i+1],idx[i+2]);
+ G[k].setIndex(new THREE.BufferAttribute(new Uint32Array(a),1));FL[k].geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(b),1))}
+const UV=b64f(D.meshes.skin.uv,Float32Array),z2u=z=>-z-M.KH*M.dz;
+function sprite(t,w=64,sc=14,col='#fff'){const c=document.createElement('canvas');c.width=w;c.height=32;const x=c.getContext('2d');x.font='bold 22px sans-serif';x.fillStyle=col;x.strokeStyle='#000';x.lineWidth=4;x.textAlign='center';x.strokeText(t,w/2,24);x.fillText(t,w/2,24);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(sc*w/64,sc/2,1);s.renderOrder=10;return s}
+const P=D.perfs,PO={},pgroup=new THREE.Group(),balls=[];scene.add(pgroup);
+for(const p of P){const g=new THREE.Group(),col=COL[p.src];const pts=p.path.map(a=>new THREE.Vector3(a[0],a[1],a[2]));pts.push(new THREE.Vector3(...p.exit));
+ const r=p.grade=='A'?1.1:p.grade=='B'?.8:.55,mat=new THREE.MeshPhongMaterial({color:col,emissive:col,emissiveIntensity:.25,transparent:p.grade=='C',opacity:p.grade=='C'?.55:1});
+ if(pts.length>2)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),r,6),mat));
+ const s=new THREE.Mesh(new THREE.SphereGeometry(p.grade=='A'?2.6:2.1,14,10),new THREE.MeshPhongMaterial({color:0xffffff,emissive:col,emissiveIntensity:.6}));s.position.set(...p.skin);s.userData.pid=p.id;g.add(s);balls.push(s);
+ const e=new THREE.Mesh(new THREE.SphereGeometry(1.4,10,8),mat);e.position.set(...p.exit);g.add(e);
+ const sp=sprite(String(p.id)),n=new THREE.Vector3(p.skin[0]-p.exit[0],p.skin[1]-p.exit[1],0).normalize();sp.position.set(p.skin[0]+n.x*7,p.skin[1]+n.y*7,p.skin[2]);g.add(sp);
+ g.userData={p,s,sp,mat};PO[p.id]=g;pgroup.add(g);p.state=''}
+{const pts=D.fibline.map(a=>new THREE.Vector3(...a));const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0xffffff,dashSize:4,gapSize:3,depthTest:false}));l.computeLineDistances();l.renderOrder=9;stay.add(l);
+ const a=sprite('Fibular head',170,16,'#ffe9a8');a.position.copy(pts[0]).add(new THREE.Vector3(0,0,12));stay.add(a);const b=sprite('Lateral malleolus',230,16,'#ffe9a8');b.position.copy(pts[pts.length-1]).add(new THREE.Vector3(0,0,-14));stay.add(b)}
+G.skin.computeBoundingBox();const ctr=G.skin.boundingBox.getCenter(new THREE.Vector3());
+const LX=M.lateral[0],LY=M.lateral[1],RT=M.side=='left'?-1:1;const DIR={lat:new THREE.Vector3(LX,LY,0).normalize(),post:new THREE.Vector3(LY*RT,-LX*RT,0).normalize()};DIR.med=DIR.lat.clone().negate();DIR.ant=DIR.post.clone().negate();
+{const kc=M.k_ctx,h=M.KH,l=M.KL;for(const [t,k,w] of [['Thigh',h-266,90],['Knee',h-24,80],['Foot',l+113,70]]){if(k<kc[0]||k>kc[1])continue;const s=sprite(t,w,20,'#9fd3ff');s.position.set(ctr.x,ctr.y,-k*M.dz).addScaledVector(DIR.lat,t=='Foot'?60:85);stay.add(s)}}
+const SPAN=(M.KL-M.KH)*M.dz,FAR=Math.max(420,Math.min(1050,SPAN*2.8));
+function setView(k,target){ctl.target.copy(target||ctr);cam.position.copy(ctl.target).addScaledVector(DIR[k],target?330:FAR);cam.lookAt(ctl.target);ctl.update();render()}
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();render()}
+const S={pad:null,main:null,harv:false,t:0,focus:null,placing:false,pedOnly:false,ped:null};
+const pv=v=>(v>=0?'posterior ':'anterior ')+Math.abs(v).toFixed(0)+' mm',pu=u=>(u/10).toFixed(1)+' cm';
+function inPad(u,v){if(!S.pad)return false;const a=(u-S.pad.u)/(+$('plen').value/2),b=(v-S.pad.v)/(+$('pwid').value/2);return a*a+b*b<=1}
+const grades=()=>[...document.querySelectorAll('.gr')].filter(c=>c.checked).map(c=>c.value);
+const harvRange=()=>[+$('rprox').value,M.fib_len-(+$('rdist').value)];
+const padLabel=sprite('Skin paddle',170,22,'#ffe08a');padLabel.visible=false;flap.add(padLabel);
+function updSplit(){split('skin',(a,b,c)=>{const v1=UV[a*2+1],v2=UV[b*2+1],v3=UV[c*2+1];if(Math.max(v1,v2,v3)-Math.min(v1,v2,v3)>60)return false;return inPad((UV[a*2]+UV[b*2]+UV[c*2])/3,(v1+v2+v3)/3)});
+ {const ix=FL.skin.geometry.index.array,pos=G.skin.attributes.position.array;let x=0,y=0,z=0,n=0;for(let i=0;i<ix.length;i+=9){x+=pos[ix[i]*3];y+=pos[ix[i]*3+1];z+=pos[ix[i]*3+2];n++}
+  if(n){const c=new THREE.Vector3(x/n,y/n,z/n),o=new THREE.Vector3(c.x-ctr.x,c.y-ctr.y,0).normalize();padLabel.position.copy(c).addScaledVector(o,14)}padLabel.visible=n>0&&vis.skin}const [u0,u1]=harvRange();
+ if(S.harv){split('fibula',(a,b,c,p)=>{const u=z2u((p[a*3+2]+p[b*3+2]+p[c*3+2])/3);return u>=u0&&u<=u1});split('v_per',(a,b,c,p)=>{const u=z2u((p[a*3+2]+p[b*3+2]+p[c*3+2])/3);return u>=M.tp_u&&u<=u1})}
+ else{G.fibula.setIndex(new THREE.BufferAttribute(base.fibula,1));G.v_per.setIndex(new THREE.BufferAttribute(base.v_per,1))}
+ FL.skin.visible=!!S.pad&&vis.skin;FL.fibula.visible=S.harv&&vis.fibula;FL.v_per.visible=S.harv&&vis.v_per}
+function classify(){const u1=harvRange()[1];for(const p of P){const inn=inPad(p.u,p.v);let st='';
+ if(S.harv){if(p.src=='PER')st=inn?(p.id==S.main?'main':'flap'):(p.join_u>u1?'unk':'lost');else st=inn?'gone':'ok'}else if(inn)st='in';p.state=st}}
+const STL={main:['Main perforator','t-flap'],flap:['Goes with flap','t-flap'],lost:['Source removed','t-lost'],unk:['Uncertain','t-unk'],ok:['Remains','t-ok'],gone:['Skin removed','t-gone'],in:['In skin paddle',''],'':['','']};
+const shown=p=>S.pedOnly?p.id==S.main:(grades().includes(p.grade)&&vis['v_'+p.src.toLowerCase()]);
+function applyVis(){const PO_=['fibula','bone','v_per','v_pop'];for(const k in MESH)MESH[k].visible=S.pedOnly?PO_.includes(k):vis[k];updSplit();const lb=$('lbl').checked;
+ for(const p of P){const g=PO[p.id];g.visible=shown(p);g.userData.sp.visible=lb;const inF=S.harv&&(p.state=='main'||p.state=='flap');if(inF&&g.parent!==flap)flap.add(g);if(!inF&&g.parent!==pgroup)pgroup.add(g);
+  const m=g.userData.mat,dead=p.state=='lost';m.color.set(dead?0x666666:COL[p.src]);m.emissive.set(dead?0x000000:COL[p.src]);g.userData.s.scale.setScalar(p.id==S.main?1.9:(p.id==S.focus?1.6:1))}
+ MESH.skin.material.opacity=+$('skinop').value/100;CTX.visible=vis.skin&&!S.pedOnly;CTX.material.opacity=Math.min(.3,+$('skinop').value/100*.6);pedicle();render()}
+function table(){const tb=$('tbl').tBodies[0];tb.innerHTML='';const only=$('onlyPer').checked;
+ for(const p of P){if(!grades().includes(p.grade)||(only&&p.src!='PER'))continue;const tr=document.createElement('tr');if(p.id==S.main||p.id==S.focus)tr.className='sel';const st=STL[p.state];
+  tr.innerHTML=`<td>${p.id}</td><td><span class="dot" style="background:${hex(COL[p.src])}"></span> ${NAME[p.src]}</td><td>${p.grade}</td><td>${pu(p.u)}</td><td>${pv(p.v)}</td><td>${st[0]?`<span class="tag ${st[1]}">${st[0]}</span>`:''}</td>`;
+  tr.onclick=()=>focus(p.id);tb.appendChild(tr)}}
+function inList(){const el=$('inlist');if(!S.pad){el.innerHTML='';return}const L=P.filter(p=>inPad(p.u,p.v)&&grades().includes(p.grade));
+ if(!L.length){el.innerHTML='<p class="muted">No perforator inside the skin paddle. Move or enlarge the paddle, or tick grade C under Display.</p>';return}
+ el.innerHTML='<p class="muted">Perforators inside the skin paddle. Click an orange one to make it the main perforator:</p>';for(const p of L){const b=document.createElement('button');b.className='pick'+(p.id==S.main?' on':'');
+  b.innerHTML=`<span class="dot" style="background:${hex(COL[p.src])}"></span> <b>#${p.id}</b> · ${NAME[p.src]} · grade ${p.grade} · ${pu(p.u)}, ${pv(p.v)}`;b.onclick=()=>pick(p.id);el.appendChild(b)}}
+function pick(id){const p=P.find(q=>q.id==id);if(S.harv){say('The flap is already harvested. Press Undo before changing the main perforator.',1);return}
+ if(p.src!='PER'){say(`#${id} arises from the ${NAME[p.src]} vessels and does not travel with the fibula. Choose an orange peroneal perforator.`,1);return}
+ if(!inPad(p.u,p.v)){S.pad={u:p.u,v:p.v};}S.main=id;say(`#${id} is now the main perforator.`);refresh()}
+function summary(){const el=$('summary');if(!S.harv){el.className='muted';el.textContent='Press "Harvest flap" to list the perforators that remain.';return}const c={};for(const p of P)if(grades().includes(p.grade))c[p.state]=(c[p.state]||0)+1;const [u0,u1]=harvRange();el.className='';
+ el.innerHTML=`<p>Fibula segment: ${pu(u0)} to ${pu(u1)} below the fibular head, ${pu(u1-u0)} long. Perforators in the flap: ${(c.main||0)+(c.flap||0)}. Main perforator: #${S.main}.</p><div class="sum">`+
+ `<span class="tag t-ok">Remains</span><span>Source: anterior tibial, posterior tibial or popliteal vessels</span><b>${c.ok||0}</b><span class="tag t-lost">Source removed</span><span>Peroneal source, not included in the flap</span><b>${c.lost||0}</b><span class="tag t-unk">Uncertain</span><span>Arises distal to the distal osteotomy</span><b>${c.unk||0}</b><span class="tag t-gone">Skin removed</span><span>Other source, but inside the skin paddle</span><b>${c.gone||0}</b></div><p class="muted">Counts follow the grades ticked under Display.</p>`}
+const PED=new THREE.Group();flap.add(PED);const UP=new THREE.Group();stay.add(UP);let pedKey='';
+const xmat=(c,o=1)=>new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:o});
+function tube(pts,r,mat,ro=8){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(12,pts.length*3),r,8),mat);m.renderOrder=ro;return m}
+const plen=a=>{let s=0;for(let i=1;i<a.length;i++)s+=a[i].distanceTo(a[i-1]);return s};
+function pedicle(){const key=S.main?S.main+'|'+S.harv:'';if(key==pedKey)return;pedKey=key;for(const g of [PED,UP])while(g.children.length)g.remove(g.children[0]);S.ped=null;if(!S.main)return;
+ const p=P.find(q=>q.id==S.main),cl=D.cl.PER.map(a=>new THREE.Vector3(...a)),j=new THREE.Vector3(...p.path[0]);let bi=0,bd=1e9;cl.forEach((c,i)=>{const d=c.distanceTo(j);if(d<bd){bd=d;bi=i}});
+ const trunk=cl.slice(0,Math.max(bi,1)+1),perf=p.path.map(a=>new THREE.Vector3(...a));perf.push(new THREE.Vector3(...p.exit),new THREE.Vector3(...p.skin));
+ PED.add(tube(trunk,2.3,xmat(0x7fe8ff,.95)));PED.add(tube(perf,1.5,xmat(0xffffff,.95),9));
+ const mk=(v,t,w,dy)=>{const s=new THREE.Mesh(new THREE.SphereGeometry(3.2,14,10),xmat(0x7fe8ff));s.position.copy(v);s.renderOrder=9;PED.add(s);const l=sprite(t,w,20,'#7fe8ff');l.position.copy(v).add(new THREE.Vector3(0,0,dy));PED.add(l)};
+ mk(trunk[0],'Pedicle origin (peroneal a.)',340,11);mk(trunk[trunk.length-1],'Perforator origin',220,-11);
+ const up=D.cl.POP.map(a=>new THREE.Vector3(...a));UP.add(tube(up,1.8,xmat(0xff4d4d,.9)));const l=sprite('Popliteal a.',160,18,'#ff8a8a');l.position.copy(up[0]).add(new THREE.Vector3(0,0,10));UP.add(l);
+ S.ped={root:z2u(trunk[0].z),trunk:plen(trunk),perf:plen(perf)}}
+function pedInfo(){const el=$('pedinfo');if(!S.ped){el.innerHTML='<span class="muted">Choose a main perforator to see the course and length of the pedicle (light blue line in 3D).</span>';$('pedOnly').disabled=true;return}$('pedOnly').disabled=false;const d=S.ped;
+ el.innerHTML=`<div class="sum"><span class="dot" style="background:#ff4d4d"></span><span>Popliteal artery to peroneal origin</span><span class="muted">stays in the leg</span><span class="dot" style="background:#7fe8ff"></span><span>Peroneal origin to perforator origin</span><b>${(d.trunk/10).toFixed(1)} cm</b><span class="dot" style="background:#fff"></span><span>Perforator to skin</span><b>${(d.perf/10).toFixed(1)} cm</b></div><p class="muted">The peroneal origin lies ${pu(d.root)} below the fibular head. Lengths follow the image centreline and are an upper limit; the usable length depends on the osteotomy.</p>`}
+// ---- cross-section
+const CSI={},csC=$('cs'),csX=csC.getContext('2d');let csTex=null,csPlane=null,csTimer=null;renderer.localClippingEnabled=false;
+function csSubj(){const id=S.focus||S.main;return id&&D.cs[id]?id:null}
+function nearZ(arr,z){let b=null,bd=1.2;for(const a of arr){const d=Math.abs(a[2]-z);if(d<bd){bd=d;b=a}}return b}
+const csT=document.createElement('canvas');csT.width=csT.height=528;const csG=csT.getContext('2d'),TQ=[];
+function otext(...a){TQ.push(a)}
+function otextNow(t,x,y,c='#fff',f='bold 15px sans-serif',al='center'){csX.font=f;csX.textAlign=al;csX.lineWidth=3.5;csX.strokeStyle='#000';csX.strokeText(t,x,y);csX.fillStyle=c;csX.fillText(t,x,y)}
+function csDraw(){const id=csSubj(),on=!!id;csC.style.display=on?'block':'none';$('csCtl').style.display=on?'grid':'none';$('csBtns').style.display=on?'flex':'none';
+ if(!on){$('csHint').style.display='block';const o=S.focus||S.main;$('csInfo').textContent=o?'This is not a peroneal perforator, so no slices were prepared.':'';if(csPlane)csPlane.visible=false;renderer.clippingPlanes=[];if(csTimer){clearInterval(csTimer);csTimer=null;$('csPlay').textContent='Play'}return}
+ $('csHint').style.display='none';const p=P.find(q=>q.id==id),m=D.cs[id],pts=p.path.concat([p.exit]);if(S.csId!=id){S.csId=id;S.csI=0;$('csPos').max=pts.length-1;$('csPos').value=0}
+ if(!CSI[id]){const im=new Image();im.onload=()=>{csDraw();render()};im.src=D.csimg[id];CSI[id]=im}const im=CSI[id];if(!im.complete||!im.naturalWidth)return;
+ const i=Math.min(S.csI,pts.length-1),cur=pts[i],k=Math.round(-cur[2]/M.dz),f=Math.max(0,Math.min(m.n-1,Math.round((k-m.k0)/m.step))),kf=m.k0+f*m.step,sc=528/m.size,X=a=>(a[0]/M.px-m.x0)*sc,Y=a=>(a[1]/M.px-m.y0)*sc;
+ csG.imageSmoothingEnabled=true;csG.drawImage(im,(f%m.cols)*m.size,Math.floor(f/m.cols)*m.size,m.size,m.size,0,0,528,528);
+ const zf=-kf*M.dz,ci=kf-D.cen.k0;if(ci>=0&&ci<D.cen.fib.length){const a=D.cen.fib[ci],b=D.cen.tib[ci];if(a[0]!=null)otext('Fibula',X(a),Y(a)+5);if(b[0]!=null)otext('Tibia',X(b),Y(b)+5)}
+ for(const [n,c,lab] of [['PER','#ffa032','Peroneal'],['ATA','#b07cff','Ant. tibial'],['PTA','#2fd0a8','Post. tibial']]){const a=nearZ(D.cl[n],zf);if(!a)continue;csG.strokeStyle=c;csG.lineWidth=2.5;csG.beginPath();csG.arc(X(a),Y(a),13,0,7);csG.stroke();otext(lab,X(a)+17,Y(a)-12,c,'bold 13px sans-serif','left')}
+ csG.lineWidth=2;csG.setLineDash([4,4]);csG.strokeStyle='rgba(255,255,255,.55)';csG.beginPath();pts.forEach((a,j)=>j?csG.lineTo(X(a),Y(a)):csG.moveTo(X(a),Y(a)));csG.stroke();csG.setLineDash([]);
+ csG.strokeStyle='#7fe8ff';csG.lineWidth=3;csG.beginPath();pts.slice(0,i+1).forEach((a,j)=>j?csG.lineTo(X(a),Y(a)):csG.moveTo(X(a),Y(a)));csG.stroke();
+ csG.strokeStyle='#fff';csG.lineWidth=3;csG.beginPath();csG.arc(X(cur),Y(cur),10,0,7);csG.stroke();csG.strokeStyle='#7fe8ff';csG.lineWidth=1.5;csG.beginPath();csG.arc(X(cur),Y(cur),14,0,7);csG.stroke();
+ const sk=[X(p.skin),Y(p.skin)];csG.fillStyle='#fff';csG.beginPath();csG.arc(sk[0],sk[1],5,0,7);csG.fill();
+ for(const [n,d] of [['Lateral',DIR.lat],['Medial',DIR.med],['Posterior',DIR.post],['Anterior',DIR.ant]])otext(n,Math.max(46,Math.min(482,264+d.x*236)),Math.max(18,Math.min(518,270+d.y*236)),'#9fd3ff','bold 14px sans-serif');
+ const bar=10/M.px*sc;csG.strokeStyle='#fff';csG.lineWidth=3;csG.beginPath();csG.moveTo(14,512);csG.lineTo(14+bar,512);csG.stroke();otext('1 cm',14+bar/2,504,'#fff','bold 12px sans-serif');
+ otext(`#${id} · ${pu(z2u(zf))} below fibular head`,10,20,'#ffe08a','bold 15px sans-serif','left');
+ csX.drawImage(csT,0,0);for(const q of TQ)otextNow(...q);TQ.length=0;
+ const along=m.cum[i],tot=m.cum[m.cum.length-1],fdv=m.fd[i];$('csPosV').textContent=along.toFixed(0)+' / '+tot.toFixed(0)+' mm';
+ $('csInfo').innerHTML=`White ring: the perforator on this slice. Light blue: path so far. Dashed: whole course, projected. White dot: skin point. Now <b>${fdv.toFixed(1)} mm</b> from the fibula. <b>${m.near_fib_mm.toFixed(0)} mm</b> of the course runs within 3 mm of the bone; closest approach ${m.min_fd.toFixed(1)} mm. ${m.near_fib_mm>=10?'A course that hugs the bone fits a septocutaneous type.':(m.min_fd>=4?'The course stays at least 4 mm from bone, in or between muscles. Read the slices to decide which.':'')}`;
+ if(!csTex){csTex=new THREE.CanvasTexture(csT);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,1,1,1,1,0,0,0]),2));g.setIndex([0,1,2,0,2,3]);
+  csPlane=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:csTex,side:THREE.DoubleSide,transparent:true,opacity:.96,clippingPlanes:[]}));csPlane.renderOrder=5;scene.add(csPlane)}
+ const x0=m.x0*M.px,y0=m.y0*M.px,x1=(m.x0+m.size)*M.px,y1=(m.y0+m.size)*M.px,pa=csPlane.geometry.attributes.position;pa.setXYZ(0,x0,y0,zf);pa.setXYZ(1,x1,y0,zf);pa.setXYZ(2,x1,y1,zf);pa.setXYZ(3,x0,y1,zf);pa.needsUpdate=true;csPlane.geometry.computeBoundingSphere();
+ csTex.needsUpdate=true;csPlane.visible=$('csShow').checked;renderer.clippingPlanes=$('csCut').checked?[new THREE.Plane(new THREE.Vector3(0,0,-1),zf+0.4)]:[];S.csZ=zf;S.csCtr=new THREE.Vector3((x0+x1)/2,(y0+y1)/2,zf)}
+$('csPos').oninput=e=>{S.csI=+e.target.value;csDraw();render()};$('csShow').onchange=()=>{csDraw();render()};$('csCut').onchange=()=>{csDraw();render()};
+$('csPlay').onclick=()=>{if(csTimer){clearInterval(csTimer);csTimer=null;$('csPlay').textContent='Play';return}const mx=+$('csPos').max;if(S.csI>=mx)S.csI=0;$('csPlay').textContent='Pause';csTimer=setInterval(()=>{S.csI++;$('csPos').value=S.csI;csDraw();render();if(S.csI>=mx){clearInterval(csTimer);csTimer=null;$('csPlay').textContent='Play'}},350)};
+$('csTop').onclick=()=>{if(!S.csCtr)return;$('csCut').checked=true;$('csShow').checked=true;csDraw();ctl.target.copy(S.csCtr);cam.position.copy(S.csCtr).addScaledVector(DIR.lat,150).add(new THREE.Vector3(0,0,330));cam.lookAt(S.csCtr);ctl.update();render()};
+function say(t,e){const m=$('msg');m.textContent=t;m.className=e?'err':''}
+function stepUI(){const st=!S.pad?1:!S.main?2:!S.harv?3:4;document.querySelectorAll('.steps div').forEach(d=>{const n=+d.dataset.s;d.className=n==st?'cur':(n<st?'done':'')});
+ const T={1:['Double-click the skin to place the skin paddle','The yellow patch is the planned skin paddle. You can also press "Use top candidate".'],2:['Choose an orange perforator as the main perforator','Choose the main perforator from the list below, or click a white dot in 3D.'],3:['Press "Harvest flap"','The light blue line is the pedicle. Skin paddle, pedicle and mid-fibula will move aside together.'],4:['What stays in place is the remaining donor site','Green tags mark perforators that remain. Rotate the model to review them.']}[st];
+ $('stepText').textContent=T[1];$('hint').textContent=(S.placing?'Click the skin to place the paddle':`Step ${st}: ${T[0]}`);$('harv').disabled=st!=3;$('back').disabled=!S.harv;$('place').className=S.placing?'on':''}
+function refresh(){[['plen',' mm'],['pwid',' mm'],['rprox',' mm'],['rdist',' mm']].forEach(([i,u])=>$(i+'v').textContent=$(i).value+u);
+ $('pinfo').textContent=S.pad?`Paddle centre: ${pu(S.pad.u)} below the fibular head, ${pv(S.pad.v)} from the fibula line. Double-click the skin to move it.`:'No skin paddle yet.';
+ classify();applyVis();inList();table();summary();pedInfo();stepUI();card();csDraw();render()}
+function card(){const c=$('card'),p=P.find(q=>q.id==S.focus);if(!p){c.style.display='none';return}c.style.display='block';$('cTitle').innerHTML=`<span class="dot" style="background:${hex(COL[p.src])}"></span> Perforator #${p.id} · ${NAME[p.src]}`;
+ $('cBody').innerHTML=`<dt>Grade</dt><dd>${p.grade} (${{A:'continuous',B:'probable',C:'unconfirmed'}[p.grade]})</dd><dt>Below fibular head</dt><dd>${pu(p.u)}</dd><dt>From fibula line</dt><dd>${pv(p.v)}</dd><dt>Origin</dt><dd>${pu(p.join_u)} below head</dd><dt>Subfascial course</dt><dd>${p.len.toFixed(0)} mm</dd><dt>Deep fascia to skin</dt><dd>${p.depth.toFixed(1)} mm</dd>`+(p.state&&STL[p.state][0]?`<dt>Status</dt><dd>${STL[p.state][0]}</dd>`:'');
+ const r=REC.find(x=>x.id==p.id);$('cNote').textContent=r?r.d:'Detected by software. Not reviewed against the source images.';$('cMain').style.display=p.src=='PER'&&!S.harv?'':'none';$('cMain').textContent=p.id==S.main?'This is the main perforator':'Set as main perforator'}
+function focus(id){S.focus=id;const p=P.find(q=>q.id==id);const c=$('grC');if(p.grade=='C'&&!c.checked)c.checked=true;const ly=$('ly_v_'+p.src.toLowerCase());if(!ly.checked){ly.checked=true;vis['v_'+p.src.toLowerCase()]=true}
+ const t=new THREE.Vector3(...p.skin),d=t.clone().sub(new THREE.Vector3(p.exit[0],p.exit[1],p.skin[2]));d.z=0;if(d.lengthSq()<1e-6)d.copy(DIR.lat);d.normalize();ctl.target.copy(t);cam.position.copy(t).addScaledVector(d,300).add(new THREE.Vector3(0,0,40));cam.lookAt(t);ctl.update();refresh()}
+for(const r of REC){const p=P.find(q=>q.id==r.id);if(!p)continue;const d=document.createElement('div');d.className='rec';d.tabIndex=0;d.innerHTML=`<span class="g">${p.grade}</span><b>#${p.id} · ${r.t}</b><span class="muted">${pv(p.v)} from the fibula line. ${r.d}</span>`;d.onclick=()=>focus(p.id);d.onkeydown=e=>{if(e.key=='Enter')focus(p.id)};$('recs').appendChild(d)}
+['plen','pwid','rprox','rdist','skinop'].forEach(i=>$(i).oninput=refresh);document.querySelectorAll('.gr').forEach(c=>c.onchange=refresh);$('lbl').onchange=refresh;$('onlyPer').onchange=refresh;
+const ray=new THREE.Raycaster();const ndc=e=>{const r=renderer.domElement.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1}};
+function placeAt(e){if(S.harv){say('The flap is already harvested. Press Undo before moving the paddle.',1);return}ray.setFromCamera(ndc(e),cam);const g0=G.skin.index;G.skin.setIndex(new THREE.BufferAttribute(base.skin,1));const h=ray.intersectObject(MESH.skin,false)[0];G.skin.setIndex(g0);
+ if(!h){say('No skin under the pointer. Turn the Skin layer on and click the leg.',1);return}const f=h.face;S.pad={u:(UV[f.a*2]+UV[f.b*2]+UV[f.c*2])/3,v:(UV[f.a*2+1]+UV[f.b*2+1]+UV[f.c*2+1])/3};if(S.main&&!inPad(...(q=>[q.u,q.v])(P.find(q=>q.id==S.main))))S.main=null;S.placing=false;say('Skin paddle placed.');refresh()}
+let down=null;renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;if(S.placing){placeAt(e);return}
+ ray.setFromCamera(ndc(e),cam);const h=ray.intersectObjects(balls.filter(b=>b.parent.visible),false)[0];if(h){S.focus=h.object.userData.pid;refresh()}});
+renderer.domElement.addEventListener('dblclick',placeAt);
+$('place').onclick=()=>{S.placing=!S.placing;stepUI()};
+const TOP=P.find(q=>REC.length&&q.id==REC[0].id);$('demo').disabled=!TOP;
+$('demo').onclick=()=>{if(S.harv){say('The flap is already harvested. Press Undo first.',1);return}S.pad={u:TOP.u,v:TOP.v};S.main=null;say(`Skin paddle placed over the first top-ranked candidate, #${TOP.id}.`);setView('lat');refresh()};
+$('pedOnly').onclick=()=>{S.pedOnly=!S.pedOnly;$('pedOnly').textContent=S.pedOnly?'Show everything':'Show bone and pedicle only';$('pedOnly').className=S.pedOnly?'on':'';refresh()};
+$('cClose').onclick=()=>{S.focus=null;refresh()};$('cMain').onclick=()=>pick(S.focus);
+const off=new THREE.Vector3().copy(DIR.post).multiplyScalar(150).addScaledVector(DIR.lat,30);
+function anim(done){const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;const step=()=>{S.t=rm?(S.dir>0?1:0):Math.max(0,Math.min(1,S.t+S.dir*.04));const e=S.t*S.t*(3-2*S.t);flap.position.copy(off).multiplyScalar(e);render();if((S.dir>0&&S.t<1)||(S.dir<0&&S.t>0))requestAnimationFrame(step);else if(done)done()};step()}
+$('harv').onclick=()=>{if(!S.pad||!S.main)return;S.harv=true;S.dir=1;say('Harvested. The flap has moved aside; what stays in place is the remaining donor site.');refresh();anim()};
+$('back').onclick=()=>{if(!S.harv)return;S.dir=-1;anim(()=>{S.harv=false;say('Restored.');refresh()})};
+$('reset').onclick=()=>{Object.assign(S,{pad:null,main:null,harv:false,t:0,focus:null,placing:false,pedOnly:false});flap.position.set(0,0,0);say('');setView('lat');refresh()};
+function render(){dl.position.copy(cam.position);dl2.position.copy(cam.position).applyAxisAngle(new THREE.Vector3(0,0,1),2.2);renderer.render(scene,cam)}
+ctl.addEventListener('change',render);addEventListener('resize',resize);$('flen').textContent=(M.fib_len/10).toFixed(1);
+$('plen').value=M.paddle_mm[0];$('pwid').value=M.paddle_mm[1];$('rprox').value=$('rdist').value=M.keep_mm;
+if(TOP)S.pad={u:TOP.u,v:TOP.v};
+resize();setView('lat');refresh();say(TOP?`Skin paddle placed over the first top-ranked candidate, #${TOP.id}. Choose a main perforator, or double-click the skin to move the paddle.`:'No top-ranked candidate in this case. Double-click the skin to place a paddle.');
+window.__ok=true;
+</script></body></html>
