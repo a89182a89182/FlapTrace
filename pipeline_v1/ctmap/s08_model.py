@@ -1,6 +1,6 @@
 """Stage 8: 3D model data for the planner page: surface meshes (skin with unrolled u, v coordinates, muscle compartment,
-tibia and foot/knee bones, fibula, vessel territories), perforator paths, trunk centrelines, and one sheet of axial CTA
-slices per peroneal perforator. The sheets come from the registered arterial phase (cta_reg.npy), that is, the same
+tibia and foot/knee bones, fibula, vessel territories), perforator paths, trunk centrelines, and the axial CTA slices along
+every candidate. Each slice is stored once, in sheets shared by all candidates. The sheets come from the registered arterial phase (cta_reg.npy), that is, the same
 coordinate frame as the traced paths; grey levels are unfiltered CT numbers. Output: data.json."""
 import base64, io, numpy as np, scipy.ndimage as ndi
 from skimage import measure
@@ -88,28 +88,30 @@ def run(cfg, out):
              meta=dict(KH=KH, KL=KL, dz=dz, px=px, fib_len=round((KL - KH) * dz), tp_u=round((kP - KH) * dz, 1), ata_u=round((kA - KH) * dz, 1), per_k0=kP, pop_k0=k0p,
                        version=__version__, side=cfg.get('side', 'right'), lateral=PJ['lateral_xy'], k_ctx=[float(kofn[0]), float(kofn[-1])],
                        keep_mm=10 * cfg.get('osteotomy_margin_cm', 6.0), paddle_mm=cfg.get('paddle_mm', [120, 60]), synthetic=bool(cfg.get('synthetic', False))))
-    # CTA slice sheets (118 mm windows, registered arterial phase) along each peroneal perforator; distance of the path to the fibula
+    # every CTA slice (registered arterial phase) along every candidate, stored once and shared; a candidate shows a 118 mm window of it. Distance of the path to the fibula
     cta = np.load(f'{out}/cta_reg.npy', mmap_mode='r'); c0, c1 = max(KH - G.k(16), 0), min(KL + G.k(14), K)
-    fd = ndi.distance_transform_edt(~fib[c0:c1], sampling=(dz, px, px)).astype(np.float32); SZ, COLS = min(int(round(118 / px)), *cta.shape[1:]), 6; CS, URI = {}, {}
+    kp = [-q[2] / dz for p in PF for q in p['path'] + [p['exit']]] or [c0]; d0, d1 = max(min(c0, int(min(kp)) - 1), 0), min(max(c1, int(max(kp)) + 2), K)      # all sources, also above the fibular head
+    fd = ndi.distance_transform_edt(~fib[d0:d1], sampling=(dz, px, px)).astype(np.float32); SZ, COLS, PER_SHEET = min(int(round(118 / px)), *cta.shape[1:]), 6, 24; CS, URI = {}, []
     def win(im, lo=-100, hi=350): return (np.clip((im - lo) / (hi - lo), 0, 1) * 255).astype(np.uint8)
     for p in PF:
-        if p['src'] != 'PER': continue
         pts = np.array(p['path'] + [p['exit']], float); k = -pts[:, 2] / dz; y = pts[:, 1] / px; x = pts[:, 0] / px
-        k0 = max(int(np.floor(k.min())) - 4, 0); k1 = min(int(np.ceil(k.max())) + 4, K - 1); kss = list(range(k0, k1 + 1, 2)); km = int(round(k.mean()))
+        k0 = max(int(np.floor(k.min())) - 4, 0); k1 = min(int(np.ceil(k.max())) + 4, K - 1); km = int(round(k.mean()))
         cy, cx = ndi.center_of_mass(body[km]); yy0 = int(np.clip(round(cy - SZ / 2), 0, cta.shape[1] - SZ)); xx0 = int(np.clip(round(cx - SZ / 2), 0, cta.shape[2] - SZ))
-        sheet = Image.new('L', (SZ * COLS, SZ * ((len(kss) + COLS - 1) // COLS)))
-        for i, q in enumerate(kss): sheet.paste(Image.fromarray(win(np.asarray(cta[q, yy0:yy0 + SZ, xx0:xx0 + SZ], np.float32))), ((i % COLS) * SZ, (i // COLS) * SZ))
-        buf = io.BytesIO(); sheet.save(buf, 'JPEG', quality=84); URI[p['id']] = 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
-        ki = np.clip(np.round(k).astype(int) - c0, 0, c1 - c0 - 1); yi = np.clip(np.round(y).astype(int), 0, fd.shape[1] - 1); xi = np.clip(np.round(x).astype(int), 0, fd.shape[2] - 1)
+        ki = np.clip(np.round(k).astype(int) - d0, 0, d1 - d0 - 1); yi = np.clip(np.round(y).astype(int), 0, fd.shape[1] - 1); xi = np.clip(np.round(x).astype(int), 0, fd.shape[2] - 1)
         d = fd[ki, yi, xi]; seg = np.linalg.norm(np.diff(pts, axis=0), axis=1); cum = np.concatenate([[0], np.cumsum(seg)])
-        CS[str(p['id'])] = dict(k0=k0, step=2, n=len(kss), x0=xx0, y0=yy0, size=SZ, cols=COLS, fd=np.round(d, 1).tolist(), cum=np.round(cum, 1).tolist(),
+        CS[str(p['id'])] = dict(k0=k0, n=k1 - k0 + 1, x0=xx0, y0=yy0, size=SZ, fd=np.round(d, 1).tolist(), cum=np.round(cum, 1).tolist(),
                                 near_fib_mm=round(float(seg[(d[:-1] < 3) | (d[1:] < 3)].sum()), 1), min_fd=round(float(d.min()), 1))
+    H, W = cta.shape[1:]; s0 = min((c['k0'] for c in CS.values()), default=0); s1 = max((c['k0'] + c['n'] for c in CS.values()), default=0)
+    for a in range(s0, s1, PER_SHEET):
+        ks = range(a, min(a + PER_SHEET, s1)); sheet = Image.new('L', (W * COLS, H * ((len(ks) + COLS - 1) // COLS)))
+        for i, q in enumerate(ks): sheet.paste(Image.fromarray(win(np.asarray(cta[q], np.float32))), ((i % COLS) * W, (i // COLS) * H))
+        buf = io.BytesIO(); sheet.save(buf, 'JPEG', quality=84); URI.append('data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode())
     tib = bone & ~fib; cen = dict(k0=c0, fib=[], tib=[])
     for q in range(c0, c1):
         f = ndi.center_of_mass(fib[q]) if fib[q].any() else (np.nan, np.nan); bl, n = ndi.label(tib[q])
         t = ndi.center_of_mass(tib[q], bl, int(np.argmax(ndi.sum(tib[q], bl, range(1, n + 1)))) + 1) if n else (np.nan, np.nan)
         cen['fib'].append([None, None] if np.isnan(f[0]) else [round(f[1] * px, 1), round(f[0] * px, 1)]); cen['tib'].append([None, None] if np.isnan(t[0]) else [round(t[1] * px, 1), round(t[0] * px, 1)])
-    D['cs'] = CS; D['cen'] = cen; D['csimg'] = {str(k): v for k, v in URI.items()}
+    D['cs'] = CS; D['cen'] = cen; D['csimg'] = dict(k0=s0, per=PER_SHEET, cols=COLS, w=W, h=H, img=URI)
     jdump(D, f'{out}/data.json')
-    log = dict(meshes={n: [m['nv'], m['nf']] for n, m in M.items()}, perfs=len(PF), cs_sheets=len(CS))
+    log = dict(meshes={n: [m['nv'], m['nf']] for n, m in M.items()}, perfs=len(PF), cs_candidates=len(CS), cs_slices=s1 - s0, cs_MB=round(sum(map(len, URI)) / 1e6, 1))
     jdump(log, f'{out}/s08_log.json', indent=1); return log

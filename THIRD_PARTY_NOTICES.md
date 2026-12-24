@@ -16,4 +16,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Python packages
 
-NumPy, SciPy, scikit-image, pydicom, Pillow, Matplotlib and fast-simplification are installed from their own distributions and are not included here. Each keeps its own licence.
+NumPy, SciPy, scikit-image, pydicom, Pillow, Matplotlib and fast-simplification are installed from their own distributions and are not included in this repository. Each keeps its own licence. The Windows program on the Releases page contains Python, Tcl/Tk and these packages with their dependencies; their licence texts are in the `licenses` folder of that download.

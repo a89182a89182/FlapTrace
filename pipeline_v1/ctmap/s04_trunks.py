@@ -2,7 +2,7 @@
 vessel on a mid-calf slice, and find the branching levels.
 
 Case file: `seed_slice_k` is the slice, counted cranial first within the cropped volume, on which the seeds were read
-(default 300). `trunk_seeds` holds one [y, x] per vessel inside the crop box; `trunk_seeds_k300` is accepted as well."""
+(required). `trunk_seeds` holds one [y, x] per vessel inside the crop box; `trunk_seeds_k300` is accepted as well."""
 import numpy as np, scipy.ndimage as ndi
 from flaptrace_common import jload, jdump, Grid
 
@@ -11,7 +11,7 @@ def run(cfg, out):
     g = jload(f'{out}/geometry.json'); G = Grid(g['px'], g['cta']['dz'])
     EA = np.load(f'{out}/EA.npy'); bone = np.load(f'{out}/bone.npy'); body = np.load(f'{out}/body.npy')
     s = EA.copy(); s[ndi.binary_dilation(bone, structure=G.box(1)) | ~body] = -200
-    K = s.shape[0]; ks = int(cfg.get('seed_slice_k', 300)); seeds = cfg.get('trunk_seeds') or cfg['trunk_seeds_k300']
+    K = s.shape[0]; ks = int(cfg['seed_slice_k']); seeds = cfg.get('trunk_seeds') or cfg['trunk_seeds_k300']
     if not 0 <= ks < K: raise ValueError(f'seed_slice_k {ks} is outside the cropped volume (0 to {K - 1})')
 
     def window(k, y, x, r):

@@ -72,7 +72,7 @@ canvas{display:block}
  <div id="msg" role="status"></div>
 </section>
 <section id="csSec"><h2>Axial CTA slice audit: how the perforator runs between the muscles</h2>
- <p class="muted" id="csHint">Pick an orange peroneal perforator (white dot in 3D, table row, or candidate card). Its axial CTA slices appear here, level by level, from the origin to the point where it pierces the deep fascia.</p>
+ <p class="muted" id="csHint">Pick a perforator (white dot in 3D, table row, or candidate card). Its axial CTA slices appear here, level by level, from the origin to the point where it pierces the deep fascia.</p>
  <canvas id="cs" width="528" height="528" style="width:100%;border-radius:8px;display:none;background:#000"></canvas>
  <div class="ctl" id="csCtl" style="display:none"><label for="csPos">Along course</label><input type="range" id="csPos" min="0" max="10" value="0" step="1"><span id="csPosV"></span></div>
  <div class="row" id="csBtns" style="display:none;margin-top:6px"><button id="csPlay">Play</button><button id="csTop">View slice from above</button><label class="chk"><input type="checkbox" id="csShow" checked>Show slice in 3D</label><label class="chk"><input type="checkbox" id="csCut">Cut away proximal part</label></div>
@@ -92,7 +92,7 @@ canvas{display:block}
 </section>
 <section><details><summary>How to read this page</summary><ul>
  <li><b>Yellow patch</b>: the skin paddle you placed. Change its size with the paddle sliders. <b>Light blue line</b>: the pedicle once a main perforator is chosen, from the peroneal origin along the peroneal vessels to the perforator origin. The white part is the perforator itself.</li>
- <li><b>Axial slice audit</b>: choose a peroneal perforator and move the "Along course" slider to follow it from the peroneal vessels to the deep fascia. The same slice is drawn in the 3D view. Axial images follow the CT convention (seen from the feet), so left and right are mirrored when you look down from proximal in 3D.</li>
+ <li><b>Axial slice audit</b>: choose a perforator and move the "Along course" slider to follow it from its source vessel to the deep fascia. Every slice along the course is stored, and the ring is always drawn on the slice it belongs to. The slices are previews (reduced to 8-bit grey levels and compressed), so check the original images as well. The same slice is drawn in the 3D view. Axial images follow the CT convention (seen from the feet), so left and right are mirrored when you look down from proximal in 3D.</li>
  <li><b>White dots</b>: the skin point over each fascial exit. The coloured tube is its traced subfascial path back to the source trunk.</li>
  <li><b>Colours</b>: orange, peroneal vessels; purple, anterior tibial; green, posterior tibial; red, popliteal and tibioperoneal trunk.</li>
  <li><b>Below fibular head</b>: distance from the tip of the fibular head down the leg, in cm. Fibular head tip to lateral malleolus tip is about <span id="flen"></span> cm.</li>
@@ -103,7 +103,7 @@ canvas{display:block}
  <li>Veins may already be filled in the arterial phase, so arteries and venae comitantes are not separated. "Source vessel" means the vascular bundle, not proof of an artery.</li>
  <li>Every candidate is detected by software and none has been reviewed by hand. Some may be muscular branches that only reach the deep fascia.</li>
  <li>Fascial exits carry an error of about 2 to 3 mm. Confirm skin positions with Doppler.</li>
- <li>Individual muscles are not segmented. Read the slices to decide which muscle a perforator crosses. Only peroneal perforators have slices.</li>
+ <li>Individual muscles are not segmented. Read the slices to decide which muscle a perforator crosses.</li>
  <li>No muscle cuff is simulated. "Source removed" follows connectivity on the images, not measured blood flow.</li>
  <li>A vessel that is not shown may still exist. CTA misses most vessels below about 0.6 mm.</li>
 </ul></details></section>
@@ -209,11 +209,12 @@ const csT=document.createElement('canvas');csT.width=csT.height=528;const csG=cs
 function otext(...a){TQ.push(a)}
 function otextNow(t,x,y,c='#fff',f='bold 15px sans-serif',al='center'){csX.font=f;csX.textAlign=al;csX.lineWidth=3.5;csX.strokeStyle='#000';csX.strokeText(t,x,y);csX.fillStyle=c;csX.fillText(t,x,y)}
 function csDraw(){const id=csSubj(),on=!!id;csC.style.display=on?'block':'none';$('csCtl').style.display=on?'grid':'none';$('csBtns').style.display=on?'flex':'none';
- if(!on){$('csHint').style.display='block';const o=S.focus||S.main;$('csInfo').textContent=o?'This is not a peroneal perforator, so no slices were prepared.':'';if(csPlane)csPlane.visible=false;renderer.clippingPlanes=[];if(csTimer){clearInterval(csTimer);csTimer=null;$('csPlay').textContent='Play'}return}
+ if(!on){$('csHint').style.display='block';$('csInfo').textContent='';if(csPlane)csPlane.visible=false;renderer.clippingPlanes=[];if(csTimer){clearInterval(csTimer);csTimer=null;$('csPlay').textContent='Play'}return}
  $('csHint').style.display='none';const p=P.find(q=>q.id==id),m=D.cs[id],pts=p.path.concat([p.exit]);if(S.csId!=id){S.csId=id;S.csI=0;$('csPos').max=pts.length-1;$('csPos').value=0}
- if(!CSI[id]){const im=new Image();im.onload=()=>{csDraw();render()};im.src=D.csimg[id];CSI[id]=im}const im=CSI[id];if(!im.complete||!im.naturalWidth)return;
- const i=Math.min(S.csI,pts.length-1),cur=pts[i],k=Math.round(-cur[2]/M.dz),f=Math.max(0,Math.min(m.n-1,Math.round((k-m.k0)/m.step))),kf=m.k0+f*m.step,sc=528/m.size,X=a=>(a[0]/M.px-m.x0)*sc,Y=a=>(a[1]/M.px-m.y0)*sc;
- csG.imageSmoothingEnabled=true;csG.drawImage(im,(f%m.cols)*m.size,Math.floor(f/m.cols)*m.size,m.size,m.size,0,0,528,528);
+ const A=D.csimg,i=Math.min(S.csI,pts.length-1),cur=pts[i],kf=Math.round(-cur[2]/M.dz),q=Math.floor((kf-A.k0)/A.per),f=(kf-A.k0)%A.per; // kf: slice of the marked point, also the slice shown
+ if(!CSI[q]){const im=new Image();im.onload=()=>{csDraw();render()};im.src=A.img[q];CSI[q]=im}const im=CSI[q];if(!im.complete||!im.naturalWidth)return;
+ const sc=528/m.size,X=a=>(a[0]/M.px-m.x0)*sc,Y=a=>(a[1]/M.px-m.y0)*sc;
+ csG.imageSmoothingEnabled=true;csG.drawImage(im,(f%A.cols)*A.w+m.x0,Math.floor(f/A.cols)*A.h+m.y0,m.size,m.size,0,0,528,528);S.csShown={id,i,k:kf,sheet:q,tile:f};
  const zf=-kf*M.dz,ci=kf-D.cen.k0;if(ci>=0&&ci<D.cen.fib.length){const a=D.cen.fib[ci],b=D.cen.tib[ci];if(a[0]!=null)otext('Fibula',X(a),Y(a)+5);if(b[0]!=null)otext('Tibia',X(b),Y(b)+5)}
  for(const [n,c,lab] of [['PER','#ffa032','Peroneal'],['ATA','#b07cff','Ant. tibial'],['PTA','#2fd0a8','Post. tibial']]){const a=nearZ(D.cl[n],zf);if(!a)continue;csG.strokeStyle=c;csG.lineWidth=2.5;csG.beginPath();csG.arc(X(a),Y(a),13,0,7);csG.stroke();otext(lab,X(a)+17,Y(a)-12,c,'bold 13px sans-serif','left')}
  csG.lineWidth=2;csG.setLineDash([4,4]);csG.strokeStyle='rgba(255,255,255,.55)';csG.beginPath();pts.forEach((a,j)=>j?csG.lineTo(X(a),Y(a)):csG.moveTo(X(a),Y(a)));csG.stroke();csG.setLineDash([]);
@@ -225,7 +226,7 @@ function csDraw(){const id=csSubj(),on=!!id;csC.style.display=on?'block':'none';
  otext(`#${id} · ${pu(z2u(zf))} below fibular head`,10,20,'#ffe08a','bold 15px sans-serif','left');
  csX.drawImage(csT,0,0);for(const q of TQ)otextNow(...q);TQ.length=0;
  const along=m.cum[i],tot=m.cum[m.cum.length-1],fdv=m.fd[i];$('csPosV').textContent=along.toFixed(0)+' / '+tot.toFixed(0)+' mm';
- $('csInfo').innerHTML=`White ring: the perforator on this slice. Light blue: path so far. Dashed: whole course, projected. White dot: skin point. Now <b>${fdv.toFixed(1)} mm</b> from the fibula. <b>${m.near_fib_mm.toFixed(0)} mm</b> of the course runs within 3 mm of the bone; closest approach ${m.min_fd.toFixed(1)} mm. ${m.near_fib_mm>=10?'A course that hugs the bone fits a septocutaneous type.':(m.min_fd>=4?'The course stays at least 4 mm from bone, in or between muscles. Read the slices to decide which.':'')}`;
+ $('csInfo').innerHTML=`White ring: the perforator on this slice. Light blue: path so far. Dashed: whole course, projected. White dot: skin point. Now <b>${fdv.toFixed(1)} mm</b> from the fibula. <b>${m.near_fib_mm.toFixed(0)} mm</b> of the course runs within 3 mm of the bone; closest approach ${m.min_fd.toFixed(1)} mm. ${p.src!='PER'?'':m.near_fib_mm>=10?'A course that hugs the bone fits a septocutaneous type.':(m.min_fd>=4?'The course stays at least 4 mm from bone, in or between muscles. Read the slices to decide which.':'')}`;
  if(!csTex){csTex=new THREE.CanvasTexture(csT);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array([0,1,1,1,1,0,0,0]),2));g.setIndex([0,1,2,0,2,3]);
   csPlane=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:csTex,side:THREE.DoubleSide,transparent:true,opacity:.96,clippingPlanes:[]}));csPlane.renderOrder=5;scene.add(csPlane)}
  const x0=m.x0*M.px,y0=m.y0*M.px,x1=(m.x0+m.size)*M.px,y1=(m.y0+m.size)*M.px,pa=csPlane.geometry.attributes.position;pa.setXYZ(0,x0,y0,zf);pa.setXYZ(1,x1,y0,zf);pa.setXYZ(2,x1,y1,zf);pa.setXYZ(3,x0,y1,zf);pa.needsUpdate=true;csPlane.geometry.computeBoundingSphere();

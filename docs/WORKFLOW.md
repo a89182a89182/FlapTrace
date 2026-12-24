@@ -9,8 +9,6 @@
    - `side`;
    - `seed_slice_k`: one mid-calf slice on which tibia, fibula and all five vessels are clearly separate, counted from `I0`;
    - `trunk_seeds`: `[row, column]` of each vessel on that slice, **measured from the corner of the crop box**. The seed snaps to the brightest enhancement within 2 mm.
-
-   Figure 4C of the tutorial shows the five seeds on an axial slice.
 5. **Run.** `python pipeline_v1/ctmap/run_all.py CASE.json OUTDIR`
 6. **Check the logs before the pictures.** `s02_log.json`: residual shift should be 0.3 voxel or less. `s04_log.json`: every trunk should run through most of the calf. `s05_log.json`: `KH` and `KL` are the fibular head and malleolus slices; compare the length with the CT.
 7. **Review.** Open `fibula_planner.html`. For every candidate of interest, move through its axial slices from origin to fascia.
