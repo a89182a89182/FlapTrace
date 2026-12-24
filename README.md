@@ -92,4 +92,4 @@ The case file needs the DICOM folder, series numbers and slice range. Landmarks 
 
 Copyright (C) 2026 Yung-Hsu Lei and Hsiang-Shun Shih. GNU General Public License, version 3 only (`GPL-3.0-only`), see [LICENSE](LICENSE). Three.js is included under the MIT licence, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-If you use FlapTrace, please cite the accompanying tutorial: *Building Clinical Software With AI Without Knowing How to Code: Tutorial for Clinicians Using Perforator Mapping on Computed Tomography Angiography as a Worked Example*.
+If you use FlapTrace, please cite the accompanying tutorial: *Building and Checking Clinical Software With AI Without Knowing How to Code: Tutorial for Clinicians With a Worked Example in Surgical Planning*.
