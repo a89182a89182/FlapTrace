@@ -41,16 +41,16 @@ def run(cfg, out):
         if len(f) > target: v, f = fs.simplify(v.astype(np.float32), f.astype(np.int32), target_reduction=1 - target / len(f))
         k = np.interp(v[:, 0], np.arange(N), kofn); return xyz(k, 2 * v[:, 1] - y0c, 2 * v[:, 2] - x0c), f.astype(np.uint32)
     yb0, yb1, xb0, xb1 = y0c / 2, y1c / 2 + 3, x0c / 2 - 3, x1c / 2 + 3      # crop box in low-res pixels (this leg only)
-    lb = ndi.binary_closing(ndi.gaussian_filter(lo, 0.6) > 230, structure=np.ones((3, 3, 3)))
+    lbody = lo > -300; lbody[:, :, int(xb1):] = False; lbody[:, :, :max(int(xb0), 0)] = False
+    lbody = ndi.binary_opening(lbody, structure=np.ones((1, 5, 5))); lab, nl = ndi.label(lbody); sz = ndi.sum(lbody, lab, range(1, nl + 1)); lbody = lab == (1 + np.argmax(sz))
+    for n in range(N): lbody[n] = ndi.binary_fill_holes(lbody[n])
+    lb = ndi.binary_closing((ndi.gaussian_filter(lo, 0.6) > 230) & lbody, structure=np.ones((3, 3, 3)))
     for n in range(N): lb[n] = ndi.binary_fill_holes(lb[n])
     lab, nl = ndi.label(lb); sz = ndi.sum(lb, lab, range(1, nl + 1)); com = ndi.center_of_mass(lb, lab, range(1, nl + 1))
     lb = np.isin(lab, [i + 1 for i in range(nl) if sz[i] > G.area(150) and xb0 <= com[i][2] < xb1 and com[i][1] < yb1])
     fl = np.zeros(lb.shape, bool); ks, ys, xs = np.where(fib); nn = np.clip(np.round(np.interp(ks, kofn, np.arange(N))).astype(int), 0, N - 1)
     yl, xl = (ys + y0c) // 2, (xs + x0c) // 2; ok = (yl < lb.shape[1]) & (xl < lb.shape[2]); fl[nn[ok], yl[ok], xl[ok]] = True
     M['bone'] = pack(*lmesh(lb & ~ndi.binary_dilation(fl, iterations=1), 0.8, 70000))
-    lbody = lo > -300; lbody[:, :, int(xb1):] = False; lbody[:, :, :max(int(xb0), 0)] = False
-    lbody = ndi.binary_opening(lbody, structure=np.ones((1, 3, 3))); lab, nl = ndi.label(lbody); sz = ndi.sum(lbody, lab, range(1, nl + 1)); lbody = lab == (1 + np.argmax(sz))
-    for n in range(N): lbody[n] = ndi.binary_fill_holes(lbody[n])
     lbody[(kofn >= KA + 4) & (kofn <= KB - 4)] = False; M['skin_ctx'] = pack(*lmesh(lbody, 1.0, 30000))
     # skin u (mm below fibular head) and v (mm along skin from the fibula line, + posterior), as in stage 6
     fk = np.where(fib.any((1, 2)))[0]; C = np.array([ndi.center_of_mass(body[k]) for k in range(KA, KB)])
